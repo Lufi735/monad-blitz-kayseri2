@@ -46,6 +46,7 @@ function WalletPanel({ contracts }: { contracts: Deployment }) {
   const { connectors, connect, isPending, error: connectError } = useConnect();
   const { switchChain, isPending: isSwitching } = useSwitchChain();
   const [walletNotice, setWalletNotice] = useState<string | null>(null);
+  const [rpcCopied, setRpcCopied] = useState(false);
   const injectedConnector = connectors[0];
 
   return (
@@ -130,16 +131,37 @@ function WalletPanel({ contracts }: { contracts: Deployment }) {
                         },
                       ],
                     });
-                    setWalletNotice(null);
+                    await eth.request({
+                      method: 'wallet_switchEthereumChain',
+                      params: [{ chainId: '0x279f' }],
+                    });
+                    setWalletNotice(
+                      'Ankr RPC eklendi. MetaMask hâlâ eski RPC’yi kullanıyorsa: Ağlar → Monad Testnet → ⋮ Düzenle → Varsayılan RPC olarak https://rpc.ankr.com/monad_testnet seçin.',
+                    );
                   } catch {
                     setWalletNotice(
-                      'Cüzdan RPC güncellemesini desteklemiyorsa telefon internetine (hotspot) geçip tekrar deneyin.',
+                      'Cüzdan RPC güncellemesini desteklemiyorsa telefon internetine (hotspot) geçin veya RPC URL’sini elle https://rpc.ankr.com/monad_testnet yapın.',
                     );
                   }
                 }}
                 className="rounded-md border border-[#3781fc]/45 bg-[#03195b]/70 px-2.5 py-1 text-[11px] font-semibold text-[#cbe9fd] transition hover:bg-[#1951fc]/35"
               >
                 Hızlı RPC (Ankr)
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText('https://rpc.ankr.com/monad_testnet');
+                    setRpcCopied(true);
+                    window.setTimeout(() => setRpcCopied(false), 1800);
+                  } catch {
+                    setWalletNotice('RPC URL: https://rpc.ankr.com/monad_testnet');
+                  }
+                }}
+                className="rounded-md border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:bg-white/20"
+              >
+                {rpcCopied ? 'Kopyalandı ✓' : 'Ankr RPC Kopyala'}
               </button>
             </div>
           )

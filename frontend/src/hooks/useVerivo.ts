@@ -3,7 +3,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useReadContract, useWalletClient } from 'wagmi'
 import { encodeFunctionData, type Hash } from 'viem'
-import { prepareTransactionRequest, simulateContract, waitForTransactionReceipt } from 'viem/actions'
+import {
+  estimateContractGas,
+  estimateFeesPerGas,
+  prepareTransactionRequest,
+  simulateContract,
+  waitForTransactionReceipt,
+} from 'viem/actions'
 import { config, monadTestnet } from '../lib/chains'
 import type { ContractName, Deployment } from '../lib/contracts'
 import { sendSync } from '../lib/sync'
@@ -96,6 +102,23 @@ export function useVerivoWrite<Args extends readonly unknown[] = readonly unknow
       }
 
       const writeFallback = async () => {
+        // Pre-estimate gas & EIP-1559 fees via our healthy Ankr/OnFinality RPC client
+        // so MetaMask doesn't stall if its own built-in Monad Testnet RPC is rate-limited (429).
+        let gas: bigint | undefined
+        let maxFeePerGas: bigint | undefined
+        let maxPriorityFeePerGas: bigint | undefined
+        try {
+          const [estGas, fees] = await Promise.all([
+            estimateContractGas(client, { account, address, abi, functionName, args }),
+            estimateFeesPerGas(client),
+          ])
+          gas = (estGas * 120n) / 100n
+          maxFeePerGas = fees.maxFeePerGas
+          maxPriorityFeePerGas = fees.maxPriorityFeePerGas
+        } catch {
+          // Fall back to wallet estimation if pre-estimation fails transiently.
+        }
+
         const hash: Hash = await wallet.writeContract({
           account,
           address,
@@ -103,6 +126,9 @@ export function useVerivoWrite<Args extends readonly unknown[] = readonly unknow
           functionName,
           args,
           chain: monadTestnet,
+          ...(gas ? { gas } : {}),
+          ...(maxFeePerGas ? { maxFeePerGas } : {}),
+          ...(maxPriorityFeePerGas ? { maxPriorityFeePerGas } : {}),
         })
         const start = performance.now()
         let receipt
