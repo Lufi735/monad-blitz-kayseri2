@@ -95,7 +95,7 @@ export function AppShell({
         className="pointer-events-none fixed inset-x-0 top-0 z-20 h-28 bg-gradient-to-b from-[#04060d] via-[#04060d]/85 to-transparent"
       />
 
-      {/* Sticky TrustInvoice Navbar always above the top darkening scrim */}
+      {/* Sticky Verivo Navbar always above the top darkening scrim */}
       <div className="sticky top-3 z-40 mx-auto w-full max-w-[1440px] px-4 pt-3 sm:px-6 lg:px-8">
         <Navbar {...navbarProps} />
       </div>

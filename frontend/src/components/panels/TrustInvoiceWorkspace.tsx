@@ -323,7 +323,7 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
   if (!mounted || !demoState || !activeActor || !activeState) {
     return (
       <main className="aurora-bg flex min-h-screen items-center justify-center bg-[#04060d] text-sm font-semibold text-slate-300">
-        TrustInvoice yükleniyor…
+        Verivo yükleniyor…
       </main>
     );
   }

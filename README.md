@@ -1,4 +1,4 @@
-# TrustInvoice
+# Verivo
 
 **Crypto-native B2B invoice factoring, canonical duplicate-financing prevention, and on-chain credit reputation on Monad.**
 
@@ -9,7 +9,7 @@ Built during **Monad Blitz Kayseri (19 Dec 2026)**.
 ## Problem & Solution
 Traditional cross-border B2B invoice factoring suffers from **double financing** (pledging the same invoice to multiple lenders), slow settlement cycles, and opaque buyer credit limits.
 
-**TrustInvoice** solves this directly on-chain:
+**Verivo** solves this directly on-chain:
 1. **Canonical Duplicate Rejection (`InvoiceNFT`):** Enforces uniqueness using a deterministic `keccak256` fingerprint so no invoice can be minted or financed twice:
    ```solidity
    keccak256(abi.encode(supplier, buyer, keccak256(bytes(normalizedInvoiceNumber)), faceValue, dueDate))

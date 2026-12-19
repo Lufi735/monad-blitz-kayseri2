@@ -1,4 +1,4 @@
-# TrustInvoice veri katmanı
+# Verivo veri katmanı
 
 Frontend klasöründe `npm ci`, `npm test`, `npm run typecheck` ve `npm run build` çalıştırın. `npm run test:testnet` cüzdan kullanmadan zincir kimliğini, kodları, sözleşme bağlantılarını, ek süreyi, ondalık basamakları ve parmak izini doğrular.
 

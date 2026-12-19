@@ -8,7 +8,7 @@ import {InvoiceNFT} from "../src/InvoiceNFT.sol";
 import {FactoringMarket} from "../src/FactoringMarket.sol";
 
 /// @title DeployTrustInvoice
-/// @notice Deploys TrustInvoice contracts to Monad Testnet in exact order:
+/// @notice Deploys Verivo contracts to Monad Testnet in exact order:
 ///         MockUSDC -> ReputationRegistry -> InvoiceNFT -> FactoringMarket -> setMarket bindings.
 ///         Seeds initial DAO buyer snapshot TWAB (250,000 USDC) and demo MockUSDC balances.
 /// @dev Run dry-run: forge script script/Deploy.s.sol
@@ -69,7 +69,7 @@ contract DeployTrustInvoice is Script {
 
         vm.stopBroadcast();
 
-        console2.log("=== TrustInvoice Deployed ===");
+        console2.log("=== Verivo Deployed ===");
         console2.log("Chain ID:           ", block.chainid);
         console2.log("Deployer:           ", deployer);
         console2.log("Grace Period (sec): ", gracePeriod);
