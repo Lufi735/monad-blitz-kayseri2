@@ -38,16 +38,39 @@ function toLocalInputValue(unixSec: number): string {
 
 function ChainFingerprint({ contracts, digest }: { contracts: Deployment; digest: Hex }) {
   const check = useFingerprintUsed(contracts, digest);
+  const statusTone = check.isError
+    ? 'border-amber-400/40 bg-amber-500/12 text-amber-200'
+    : check.data === true
+      ? 'border-red-400/45 bg-red-500/15 text-red-200'
+      : check.data === false
+        ? 'border-emerald-400/40 bg-emerald-500/12 text-emerald-200'
+        : 'border-white/15 bg-white/[0.04] text-slate-300';
+
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
-      <span className={check.data || check.isError ? 'text-amber-300' : 'text-zinc-300'}>
-        Monad Testnet · {check.isFetching ? 'Kontrol ediliyor…' :
-          check.isError ? 'Sorgu başarısız' :
-          check.data === true ? 'Bu parmak izi kayıtlı' :
-          check.data === false ? 'Bu parmak izi kayıtlı değil' : 'Veri bekleniyor'}
+    <div
+      className={`mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${statusTone}`}
+      aria-live="polite"
+    >
+      <span className="font-mono">
+        Testnet:{' '}
+        {check.isFetching
+          ? 'Sorgulanıyor…'
+          : check.isError
+            ? 'Sorgu başarısız'
+            : check.data === true
+              ? 'Bu parmak izi zincirde kayıtlı'
+              : check.data === false
+                ? 'Zincirde kayıtlı değil'
+                : 'Bekleniyor'}
       </span>
-      <button type="button" className="underline" disabled={check.isFetching}
-        onClick={() => void check.refetch()}>Yenile</button>
+      <button
+        type="button"
+        disabled={check.isFetching}
+        onClick={() => void check.refetch()}
+        className="rounded-md border border-white/15 bg-black/35 px-2 py-0.5 font-mono text-[10px] text-white transition hover:bg-white/15 disabled:opacity-45"
+      >
+        Yenile
+      </button>
     </div>
   );
 }
@@ -182,21 +205,6 @@ export function SupplierPanel({
           <div className="space-y-3.5">
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold text-slate-300">Tedarikçi</span>
-                <select
-                  value={supplierAddress}
-                  onChange={(e) => setSupplierAddress(e.target.value)}
-                  className={INPUT_CLASS}
-                >
-                  {suppliers.map((s) => (
-                    <option key={s.id} value={s.address}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-slate-300">Alıcı DAO</span>
                 <select
                   value={buyerAddress}
@@ -210,17 +218,17 @@ export function SupplierPanel({
                   ))}
                 </select>
               </label>
-            </div>
 
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-slate-300">Fatura No</span>
-              <input
-                value={invoiceNumber}
-                onChange={(e) => setInvoiceNumber(e.target.value)}
-                placeholder="INV-2026-1042"
-                className={`${INPUT_CLASS} font-mono`}
-              />
-            </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-slate-300">Fatura No</span>
+                <input
+                  value={invoiceNumber}
+                  onChange={(e) => setInvoiceNumber(e.target.value)}
+                  placeholder="INV-2026-1042"
+                  className={`${INPUT_CLASS} font-mono`}
+                />
+              </label>
+            </div>
 
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
@@ -267,13 +275,21 @@ export function SupplierPanel({
               <p className="mt-1 truncate font-mono text-xs text-white">
                 {fingerprint ?? 'Geçerli girdi bekleniyor…'}
               </p>
-              {fingerprint && (checkedHash === fingerprint
-                ? <ChainFingerprint contracts={contracts} digest={fingerprint} />
-                : <button type="button" className="mt-2 text-xs text-sky-200 underline"
-                    onClick={() => setCheckedHash(fingerprint)}>Parmak izini Testnet’te kontrol et</button>)}
+              {fingerprint &&
+                (checkedHash === fingerprint ? (
+                  <ChainFingerprint contracts={contracts} digest={fingerprint} />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setCheckedHash(fingerprint)}
+                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-[#3781fc]/40 bg-[#1951fc]/15 px-2.5 py-1 text-[11px] font-semibold text-[#cbe9fd] transition hover:border-[#3781fc]/75 hover:bg-[#1951fc]/25 hover:text-white"
+                  >
+                    Parmak izini Testnet’te kontrol et
+                  </button>
+                ))}
             </div>
 
-            <div className="flex flex-col gap-2 pt-1">
+            <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-[1fr_auto]">
               <Button
                 variant="primary"
                 size="lg"
@@ -282,17 +298,17 @@ export function SupplierPanel({
                 leftIcon={<Zap className="h-4 w-4" />}
                 className="w-full"
               >
-                Faturayı Bas (Mint)
+                Faturayı Bas
               </Button>
               <Button
                 variant="danger"
-                size="md"
+                size="lg"
                 disabled={busy || !fingerprint}
                 onClick={() => void handleMint()}
+                title="Aynı faturayı ikinci kez gönderir (Çift Fatura Reddi testi)"
                 leftIcon={<RotateCcw className="h-4 w-4" />}
-                className="w-full"
               >
-                Çift Fatura Testi (Tekrar Dene)
+                Çift Fatura Testi
               </Button>
             </div>
           </div>
@@ -313,15 +329,12 @@ export function SupplierPanel({
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-left text-sm">
+              <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-white/12 text-[11px] font-bold uppercase tracking-wider text-[#cbe9fd]/80">
-                    <th className="pb-2.5 pr-3">NFT</th>
-                    <th className="pb-2.5 pr-3">Fatura No</th>
-                    <th className="pb-2.5 pr-3">Tutar</th>
-                    <th className="pb-2.5 pr-3">Vade</th>
-                    <th className="pb-2.5 pr-3">Durum</th>
-                    <th className="pb-2.5 pr-3">Hash</th>
+                    <th className="pb-2.5 pr-4">Fatura</th>
+                    <th className="pb-2.5 pr-4">Tutar</th>
+                    <th className="pb-2.5 pr-4">Durum</th>
                     <th className="pb-2.5">Aksiyon</th>
                   </tr>
                 </thead>
@@ -333,34 +346,32 @@ export function SupplierPanel({
                     const bidCount = auction?.bids.length ?? 0;
                     return (
                       <tr key={invoice.id} className="border-b border-white/[0.07] align-middle">
-                        <td className="py-3 pr-3 font-mono font-bold text-white">
-                          #{invoice.tokenId}
+                        <td className="py-3 pr-4">
+                          <div className="font-mono text-sm font-bold text-white">
+                            #{invoice.tokenId} · {invoice.invoiceNumber}
+                          </div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                            <span>{formatDateTime(invoice.dueDate)}</span>
+                            <span>·</span>
+                            <button
+                              type="button"
+                              onClick={() => void copyHash(invoice.canonicalHash)}
+                              className="inline-flex items-center gap-1 font-mono text-[#cbe9fd]/90 transition hover:text-white"
+                            >
+                              {copiedHash === invoice.canonicalHash ? (
+                                <Check className="h-3 w-3 text-emerald-300" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                              {shortHash(invoice.canonicalHash)}
+                            </button>
+                          </div>
                         </td>
-                        <td className="py-3 pr-3 font-mono text-[13px] font-semibold text-white">
-                          {invoice.invoiceNumber}
-                        </td>
-                        <td className="py-3 pr-3 font-mono font-semibold tabular-nums text-[#cbe9fd]">
+                        <td className="py-3 pr-4 font-mono font-semibold tabular-nums text-[#cbe9fd]">
                           {formatUsdc(invoice.amountUsdc)}
                         </td>
-                        <td className="py-3 pr-3 text-xs text-slate-300">
-                          {formatDateTime(invoice.dueDate)}
-                        </td>
-                        <td className="py-3 pr-3">
+                        <td className="py-3 pr-4">
                           <StatusBadge status={invoice.status} />
-                        </td>
-                        <td className="py-3 pr-3">
-                          <button
-                            type="button"
-                            onClick={() => void copyHash(invoice.canonicalHash)}
-                            className="inline-flex items-center gap-1 font-mono text-[11px] text-[#cbe9fd] transition hover:text-white"
-                          >
-                            {copiedHash === invoice.canonicalHash ? (
-                              <Check className="h-3 w-3 text-emerald-300" />
-                            ) : (
-                              <Copy className="h-3 w-3" />
-                            )}
-                            {shortHash(invoice.canonicalHash)}
-                          </button>
                         </td>
                         <td className="py-3">
                           {invoice.status === 'Verified' && (

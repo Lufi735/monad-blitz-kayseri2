@@ -322,17 +322,9 @@ export function FinancierPanel({
               {buyer.name}
             </h2>
           </div>
-          <select
-            value={financierAddress}
-            onChange={(e) => setFinancierAddress(e.target.value)}
-            className="rounded-xl border border-[#cbe9fd]/20 bg-[#060a18]/85 px-3 py-2 text-xs text-white outline-none focus:border-[#3781fc]"
-          >
-            {financiers.map((f) => (
-              <option key={f.id} value={f.address}>
-                {f.label} · {formatUsdc(f.usdcBalance)}
-              </option>
-            ))}
-          </select>
+          <span className="rounded-lg border border-[#cbe9fd]/25 bg-black/35 px-3 py-1 font-mono text-xs font-semibold text-[#cbe9fd]">
+            {actorLabel(state, financierAddress)}
+          </span>
         </div>
 
         {buyer.blacklisted ? (

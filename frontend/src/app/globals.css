@@ -314,22 +314,22 @@ body {
 }
 
 .ambient-orb-1 {
-  animation: orb-drift-1 11s ease-in-out infinite alternate;
+  animation: orb-drift-1 5.5s ease-in-out infinite alternate;
   will-change: transform;
 }
 
 .ambient-orb-2 {
-  animation: orb-drift-2 14s ease-in-out infinite alternate;
+  animation: orb-drift-2 7s ease-in-out infinite alternate;
   will-change: transform;
 }
 
 .ambient-orb-3 {
-  animation: orb-drift-3 13s ease-in-out infinite alternate;
+  animation: orb-drift-3 6.5s ease-in-out infinite alternate;
   will-change: transform;
 }
 
 .ambient-orb-4 {
-  animation: orb-drift-4 16s ease-in-out infinite alternate;
+  animation: orb-drift-4 8s ease-in-out infinite alternate;
   will-change: transform;
 }
 

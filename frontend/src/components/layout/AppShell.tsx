@@ -11,6 +11,7 @@ export interface AppShellProps {
   heroEyebrow?: string;
   heroTitle?: string;
   heroSubtitle?: string;
+  heroDescription?: string;
   heroAction?: ReactNode;
   activeRole?: RoleTabId;
   onRoleChange?: (role: RoleTabId) => void;
@@ -26,6 +27,7 @@ export function AppShell({
   showFaucetBar = false,
   heroTitle = 'ÇİFT FATURAYI ENGELLE.\nANINDA LİKİDİTE AÇ.',
   heroSubtitle = 'Monad ~600 ms · Zincir Üstü Faktoring',
+  heroDescription = 'B2B faturalarını zincir üstünde doğrulayan, çift finansmanı engelleyen ve canlı ters açık artırmayla anında USDC likiditesi sağlayan Monad protokolü.',
   heroAction,
   activeRole,
   onRoleChange,
@@ -109,6 +111,11 @@ export function AppShell({
               <h1 className="hero-display whitespace-pre-line text-3xl sm:text-5xl lg:text-[3.5rem]">
                 {heroTitle}
               </h1>
+              {heroDescription && (
+                <p className="blur-reveal reveal-d3 max-w-2xl text-sm font-normal leading-relaxed text-slate-300 sm:text-base">
+                  {heroDescription}
+                </p>
+              )}
             </div>
 
             {heroAction && <div className="blur-reveal reveal-d3 shrink-0">{heroAction}</div>}
@@ -129,11 +136,11 @@ export function AppShell({
 
         <main className="blur-reveal reveal-d4">{children}</main>
 
-        {/* Minimal Gate 3 Footer */}
-        <footer className="glass-card rounded-2xl px-5 py-3 text-xs text-slate-300">
+        {/* Subtle borderless Footer */}
+        <footer className="border-t border-white/10 pt-4 text-xs text-slate-400">
           {footerNote ?? (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <strong className="font-bold text-white">Kapsam (Gate 3):</strong>
+              <strong className="font-semibold text-slate-200">Kapsam (Gate 3):</strong>
               <span>MVP: Snapshot TWAB</span>
               <span>·</span>
               <span className="font-mono text-[#cbe9fd]">gracePeriod: 30s (Mainnet: 7 gün)</span>

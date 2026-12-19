@@ -23,9 +23,9 @@ const VARIANT_STYLES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_STYLES: Record<ButtonSize, string> = {
-  sm: 'h-9 rounded-xl px-3.5 text-xs gap-1.5',
-  md: 'h-11 rounded-full px-5 text-sm gap-2',
-  lg: 'h-12 rounded-full px-6 text-base gap-2.5',
+  sm: 'h-9 rounded-lg px-3.5 text-xs gap-1.5',
+  md: 'h-10 rounded-xl px-4 text-sm gap-2',
+  lg: 'h-11 rounded-xl px-5 text-sm gap-2',
 };
 
 function SpinnerSvg() {

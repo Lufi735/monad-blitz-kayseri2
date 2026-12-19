@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, CheckCircle2, ShieldAlert, Wallet } from 'lucide-react';
+import { Ban, CheckCircle2, Wallet } from 'lucide-react';
 import { Button, BuyerReputationCard, GlassCard } from '../ui';
 import {
   actorLabel,
@@ -50,13 +50,9 @@ export function BuyerDaoPanel({ state, nowSec, busy, onVerify, onSettle }: Buyer
         isBlacklisted={buyer.blacklisted}
       />
 
-      <GlassCard variant="violet" className="px-4 py-3">
-        <p className="flex flex-wrap items-center gap-2 text-xs text-slate-200">
-          <ShieldAlert className="h-4 w-4 shrink-0 text-amber-300" />
-          <strong className="font-bold text-white">Wash Factoring Koruması:</strong>
-          <span>Tier 2 (≥1 ödeme, ≥1 tedarikçi) · Tier 3 (≥3 ödeme, ≥2 tedarikçi)</span>
-        </p>
-      </GlassCard>
+      <p className="px-1 text-[11px] text-slate-400">
+        Wash Factoring Koruması: Tier 2 (≥1 ödeme, ≥1 tedarikçi) · Tier 3 (≥3 ödeme, ≥2 tedarikçi)
+      </p>
 
       <div className="grid gap-4 xl:grid-cols-2">
         {/* Pending */}

@@ -29,19 +29,13 @@ import { BuyerDaoPanel } from './BuyerDaoPanel';
 import { FinancierPanel } from './FinancierPanel';
 import type { ActionResult, RoleTab, TrustInvoiceState } from './types';
 
-const ROLE_LABEL: Record<RoleTab, string> = {
-  supplier: 'Tedarikçi',
-  buyer: 'Alıcı DAO',
-  financier: 'Finansör',
-};
-
 const DEMO_STEPS = [
-  '1. Mint & Dedup',
-  '2. DAO Onay',
-  '3. Açık Artırma',
-  '4. Fonlama',
-  '5. Ödeme',
-  '6. Temerrüt',
+  'Aşama 1: Fatura Bas & Çift Kontrol',
+  'Aşama 2: Alıcı DAO Onayı',
+  'Aşama 3: Ters Açık Artırma',
+  'Aşama 4: Anlık Fonlama',
+  'Aşama 5: Vade Ödemesi',
+  'Aşama 6: Temerrüt Koruması',
 ] as const;
 
 function WalletPanel({ contracts }: { contracts: Deployment }) {
@@ -55,24 +49,33 @@ function WalletPanel({ contracts }: { contracts: Deployment }) {
   return (
     <GlassCard variant="cobalt" className="p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="space-y-1.5">
           <p className="heading-display flex items-center gap-2 text-base font-extrabold text-white">
             <Wallet className="h-4 w-4 text-[#cbe9fd]" /> Canlı Cüzdan (Monad Testnet #
             {MONAD_DEPLOYMENT.chainId})
           </p>
-          <p className="mb-3 text-xs text-zinc-200" aria-live="polite">
-        {invoices.isError || grace.isError ? 'Testnet verisi alınamadı' :
-          invoices.data === undefined || grace.data === undefined ? 'Sözleşmeler okunuyor…' :
-          `Toplam fatura ${invoices.data} · Temerrüt ek süresi ${grace.data} sn`}
-        <button className="ml-3 underline" onClick={() => { void invoices.refetch(); void grace.refetch(); }}>Yenile</button>
-          </p>
-          <p className="mt-0.5 text-xs text-slate-200">
-            {isConnected ? (
-              <span className="font-mono">{address}</span>
-            ) : (
-              'Sözleşmeler testnet üzerinde canlı; write hook’lar bağlanana kadar Simülasyon modunda çalışır.'
+          <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
+            <span className="rounded-full border border-[#3781fc]/40 bg-black/35 px-2.5 py-0.5 font-mono text-[11px] text-[#cbe9fd]">
+              {invoices.isError || grace.isError
+                ? 'Testnet verisi alınamadı'
+                : invoices.data === undefined || grace.data === undefined
+                  ? 'Sözleşmeler okunuyor…'
+                  : `Zincir: ${invoices.data} fatura · ${grace.data} sn grace`}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                void invoices.refetch();
+                void grace.refetch();
+              }}
+              className="rounded-md border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-white transition hover:bg-white/20"
+            >
+              Yenile
+            </button>
+            {isConnected && (
+              <span className="font-mono text-[11px] text-slate-200">{address}</span>
             )}
-          </p>
+          </div>
         </div>
 
         {isConnected ? (
@@ -286,6 +289,11 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
   }, [demoState, dismissedToastIds]);
 
   const currentStepIndex = completedSteps.findIndex((done) => !done);
+  const completedCount = completedSteps.filter(Boolean).length;
+  const visibleActors = useMemo(
+    () => demoState?.actors.filter((actor) => actor.role === roleTab) ?? [],
+    [demoState, roleTab],
+  );
 
   if (!mounted || !demoState || !activeActor) {
     return (
@@ -305,7 +313,7 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
         roleCounts={roleCounts}
         navbarProps={{
           chainId: MONAD_DEPLOYMENT.chainId,
-          simulationMode: true,
+          simulationMode: false,
           actionsSlot: (
             <div className="flex items-center gap-2">
               <Button
@@ -329,27 +337,50 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
           ),
         }}
         footerNote={
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <strong className="font-bold text-white">Kapsam (Gate 3):</strong>
-            <span>MVP: Snapshot TWAB</span>
-            <span>·</span>
-            <span className="font-mono text-[#cbe9fd]">
-              gracePeriod: {MONAD_DEPLOYMENT.gracePeriodSeconds}s (Mainnet: 7 gün)
-            </span>
-            <span>·</span>
-            <span>4 sözleşme Monad Testnet&apos;te canlı</span>
-            <span>·</span>
-            <span>V2: Otomatik Safe/ZK İspatı</span>
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <strong className="font-semibold text-slate-200">Gate 3:</strong>
+              <span>MVP: Snapshot TWAB</span>
+              <span>·</span>
+              <span className="font-mono text-[#cbe9fd]">
+                gracePeriod: {MONAD_DEPLOYMENT.gracePeriodSeconds}s (Mainnet: 7 gün)
+              </span>
+              <span>·</span>
+              <span>V2: Safe/ZK</span>
+            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <a
+                href="https://blitz.devnads.com"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-[#3781fc]/40 bg-[#1951fc]/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#cbe9fd] transition hover:text-white"
+              >
+                Faucet ↗
+              </a>
+              {DEPLOYED_CONTRACTS.map((contract) => (
+                <a
+                  key={contract.name}
+                  href={contract.explorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-black/35 px-2.5 py-0.5 font-mono text-[11px] text-slate-300 transition hover:border-[#3781fc]/60 hover:text-white"
+                >
+                  <span>{contract.name}</span>
+                  <span className="text-slate-500">{shortHash(contract.address)}</span>
+                  <ExternalLink className="h-2.5 w-2.5 text-emerald-300" />
+                </a>
+              ))}
+            </div>
+          </div>
         }
       >
         <div className="space-y-4">
           {showWallet && <WalletPanel contracts={contracts} />}
 
-          {/* Structured 5-column Demo Actors Grid + Dotted Step Progress Bar */}
-          <GlassCard className="space-y-3.5 p-4">
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-              {demoState.actors.map((actor) => {
+          {/* Role-filtered sharper Actor buttons + Clear Stage Progress */}
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+            <div className="flex flex-wrap items-center gap-2">
+              {visibleActors.map((actor) => {
                 const selected = actor.id === activeActor.id;
                 return (
                   <button
@@ -359,33 +390,16 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
                       setActiveActorId(actor.id);
                       setRoleTab(actor.role);
                     }}
-                    className={`flex flex-col justify-between rounded-xl px-3.5 py-2.5 text-left transition-all ${
+                    className={`inline-flex items-center gap-2.5 rounded-lg px-3.5 py-2 text-xs transition-all ${
                       selected
-                        ? 'cobalt-pill text-white'
-                        : 'border border-white/12 bg-black/30 text-slate-300 hover:border-[#3781fc]/50 hover:bg-white/[0.05] hover:text-white'
+                        ? 'cobalt-pill font-bold text-white'
+                        : 'border border-white/15 bg-white/[0.04] text-slate-300 hover:border-[#3781fc]/55 hover:bg-white/[0.08] hover:text-white'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`font-mono text-[10px] font-bold uppercase tracking-wider ${
-                          selected ? 'text-[#cbe9fd]' : 'text-slate-400'
-                        }`}
-                      >
-                        {ROLE_LABEL[actor.role]}
-                      </span>
-                      {selected && (
-                        <span
-                          className="h-2 w-2 rounded-full bg-emerald-300 pulse-dot"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </div>
-                    <span className="mt-1 truncate text-xs font-bold text-white sm:text-sm">
-                      {actor.label}
-                    </span>
+                    <span>{actor.label}</span>
                     <span
-                      className={`mt-1 font-mono text-[11px] font-semibold tabular-nums ${
-                        selected ? 'text-[#cbe9fd]' : 'text-emerald-300/90'
+                      className={`font-mono text-[11px] tabular-nums ${
+                        selected ? 'text-[#cbe9fd]' : 'text-slate-400'
                       }`}
                     >
                       {formatUsdc(actor.usdcBalance)}
@@ -395,22 +409,22 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
               })}
             </div>
 
-            {/* Thin dotted 6-step demo progress */}
-            <ol
-              aria-label="90 saniyelik demo akışı"
-              className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3"
+            <div
+              aria-label="Demo aşama ilerlemesi"
+              className="flex flex-wrap items-center gap-2.5 rounded-lg border border-white/12 bg-black/35 px-3 py-1.5"
             >
-              {DEMO_STEPS.map((step, index) => {
-                const done = completedSteps[index] ?? false;
-                const current = index === currentStepIndex;
-                return (
-                  <li
-                    key={step}
-                    title={step}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold"
-                  >
+              <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px] font-bold text-[#cbe9fd]">
+                {completedCount}/6 Tamamlandı
+              </span>
+              <div className="flex items-center gap-1.5">
+                {DEMO_STEPS.map((step, index) => {
+                  const done = completedSteps[index] ?? false;
+                  const current = index === currentStepIndex;
+                  return (
                     <span
-                      className={`inline-flex h-2.5 w-2.5 rounded-full transition-all ${
+                      key={step}
+                      title={`${step} (${done ? 'Tamamlandı' : current ? 'Sıradaki' : 'Bekliyor'})`}
+                      className={`h-2 w-2 rounded-full transition-all ${
                         done
                           ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]'
                           : current
@@ -418,18 +432,16 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
                             : 'bg-white/20'
                       }`}
                     />
-                    <span
-                      className={
-                        done ? 'text-emerald-200' : current ? 'text-white' : 'text-slate-400'
-                      }
-                    >
-                      {step}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </GlassCard>
+                  );
+                })}
+              </div>
+              <span className="text-xs font-semibold text-white">
+                {currentStepIndex === -1
+                  ? 'Tüm aşamalar tamamlandı ✓'
+                  : DEMO_STEPS[currentStepIndex]}
+              </span>
+            </div>
+          </div>
 
           {/* Active Role Panel */}
           <div key={roleTab} className="panel-enter">
@@ -466,28 +478,6 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
               />
             )}
           </div>
-
-          {/* Live Monad Testnet deployed contracts (Gate 2 proof) */}
-          {DEPLOYED_CONTRACTS.length > 0 && (
-            <GlassCard className="flex flex-wrap items-center gap-2 px-4 py-3 text-[11px]">
-              <span className="font-mono font-bold uppercase tracking-wider text-emerald-300">
-                Monad Testnet Canlı Kontratlar
-              </span>
-              {DEPLOYED_CONTRACTS.map((contract) => (
-                <a
-                  key={contract.name}
-                  href={contract.explorerUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/35 px-2.5 py-1 font-mono text-slate-200 transition hover:border-[#3781fc]/60 hover:text-white"
-                >
-                  <span className="text-slate-400">{contract.name}:</span>
-                  <span>{shortHash(contract.address)}</span>
-                  <ExternalLink className="h-3 w-3 text-emerald-300" />
-                </a>
-              ))}
-            </GlassCard>
-          )}
         </div>
       </AppShell>
 
