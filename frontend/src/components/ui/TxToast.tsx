@@ -65,7 +65,7 @@ export function TxToast({ toast, onDismiss, className }: TxToastProps) {
           </span>
           {typeof toast.latencyMs === 'number' && (
             <span className="rounded-full border border-[#836ef9]/45 bg-[#836ef9]/20 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-white">
-              ~{toast.latencyMs} ms · Sync
+              Makbuz · {toast.latencyMs} ms
             </span>
           )}
           {toast.actionTag && (

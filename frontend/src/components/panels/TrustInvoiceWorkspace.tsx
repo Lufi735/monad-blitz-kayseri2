@@ -264,7 +264,7 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
     const hasFinalized = (action: string) =>
       telemetry.some((t) => t.action === action && t.status === 'Finalized');
     return [
-      telemetry.some((t) => t.action === 'mintInvoice'),
+      hasFinalized('mintInvoice'),
       hasFinalized('verifyInvoice'),
       hasFinalized('startAuction') || hasFinalized('listInvoice') || hasFinalized('placeBid'),
       hasFinalized('finalizeAuction'),
@@ -301,12 +301,12 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
         title: isLiveMode
           ? tx.status === 'Finalized'
             ? `${tx.action} · On-chain`
-            : `${tx.action} Reddedildi · On-chain`
+            : `${tx.action} · İşlem doğrulanamadı`
           : tx.status === 'Finalized'
             ? `${tx.action} · Simülasyon`
             : `${tx.action} Reddedildi · Simülasyon`,
         message: tx.summary,
-        latencyMs: tx.finalityMs,
+        latencyMs: isLiveMode && tx.status === 'Finalized' ? tx.finalityMs : undefined,
         txHash: isLiveMode && tx.txHash ? tx.txHash : undefined,
         explorerUrl: isLiveMode ? tx.explorerUrl : undefined,
         actionTag: tx.action,
