@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createRefreshScope } from '@/lib/refreshScope';
 import {
   formatUnits,
   getAddress,
@@ -185,7 +186,7 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [auctions, setAuctions] = useState<AuctionRecord[]>([]);
   const [telemetry, setTelemetry] = useState<TxTelemetry[]>([]);
-  const [buyerProfile, setBuyerProfile] = useState<BuyerProfile>({
+  const emptyBuyer = useMemo<BuyerProfile>(() => ({
     address: DEFAULT_FALLBACK_BUYER,
     name: 'Canlı Alıcı DAO',
     snapshotTwabUsdc: 0,
@@ -194,7 +195,8 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
     uniqueSupplierAddresses: [],
     blacklisted: false,
     creditUsedUsdc: 0,
-  });
+  }), []);
+  const [buyerProfile, setBuyerProfile] = useState<BuyerProfile>(emptyBuyer);
 
   const mintMut = useMintInvoice(contracts);
   const verifyMut = useVerifyInvoice(contracts);
@@ -221,7 +223,10 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
     setTelemetry((prev) => [item, ...prev].slice(0, 12));
   }, []);
 
-  const refresh = useCallback(async () => {
+  const scope = useMemo(createRefreshScope, [address, buyerAddressInput, contracts, enabled, chainId]);
+  const refresh = useCallback(async (background = false) => {
+    const request = scope.begin(background);
+    if (!request) return;
     const client = config.getClient({ chainId: monadTestnet.id });
     setIsRefreshing(true);
     try {
@@ -231,7 +236,10 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
       ]);
 
       const graceNum = Number(graceRaw);
-      setGracePeriodSec(graceNum);
+      if (!request.current()) return;
+      let balance = 0;
+      let allowance = 0n;
+      let profile = emptyBuyer;
 
       if (address) {
         const [balRaw, allowRaw] = await Promise.all([
@@ -246,8 +254,9 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
             args: [address, contracts.FactoringMarket.address],
           }) as Promise<bigint>,
         ]);
-        setWalletUsdcBalance(toUsdcNumber(balRaw));
-        setWalletAllowance(allowRaw);
+        if (!request.current()) return;
+        balance = toUsdcNumber(balRaw);
+        allowance = allowRaw;
       }
 
       const activeBuyer = isAddress(buyerAddressInput.trim())
@@ -260,7 +269,8 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
           functionName: 'getBuyerProfile',
           args: [activeBuyer],
         })) as OnChainBuyerProfile;
-        setBuyerProfile({
+        if (!request.current()) return;
+        profile = {
           address: activeBuyer,
           name: prof.isVerifiedDAO
             ? `DAO ${shortHash(activeBuyer)}`
@@ -271,7 +281,7 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
           uniqueSupplierAddresses: [],
           blacklisted: prof.isBlacklisted,
           creditUsedUsdc: toUsdcNumber(prof.activeExposureUSDC),
-        });
+        };
       }
 
       const total = Number(totalRaw);
@@ -280,6 +290,7 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
 
       const count = Math.min(total, 25);
       for (let tokenId = total; tokenId >= Math.max(1, total - count + 1); tokenId -= 1) {
+        if (!request.current()) return;
         const idBig = BigInt(tokenId);
         const [inv, owner, auc] = await Promise.all([
           readContract(client, {
@@ -346,26 +357,48 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
         }
       }
 
+      if (!request.current()) return;
+      setGracePeriodSec(graceNum);
+      setWalletUsdcBalance(balance);
+      setWalletAllowance(allowance);
+      setBuyerProfile(profile);
       setInvoices(nextInvoices);
       setAuctions(nextAuctions);
       setLastError(null);
     } catch (error) {
-      setLastError(formatContractError(error).message);
+      if (request.current()) setLastError(formatContractError(error).message);
     } finally {
-      setIsRefreshing(false);
-      setIsLoading(false);
+      if (request.finish()) {
+        setIsRefreshing(false);
+        setIsLoading(false);
+      }
     }
-  }, [address, buyerAddressInput, contracts]);
+  }, [address, buyerAddressInput, contracts, emptyBuyer, scope]);
 
   useEffect(() => {
-    if (!enabled) return;
+    setWalletUsdcBalance(0);
+    setWalletAllowance(0n);
+  }, [address, chainId, enabled]);
+
+  useEffect(() => {
+    setLastError(null);
+    setBuyerProfile(emptyBuyer);
+    if (!enabled) {
+      setIsRefreshing(false);
+      setIsLoading(false);
+      return;
+    }
+    const deactivate = scope.activate();
     setIsLoading(true);
     void refresh();
     const id = window.setInterval(() => {
-      void refresh();
+      void refresh(true);
     }, 4000);
-    return () => window.clearInterval(id);
-  }, [enabled, refresh]);
+    return () => {
+      deactivate();
+      window.clearInterval(id);
+    };
+  }, [enabled, refresh, scope, emptyBuyer]);
 
   const mintInvoice = useCallback(
     async (input: MintInvoiceInput) => {

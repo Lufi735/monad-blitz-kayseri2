@@ -1,3 +1,4 @@
+import { createRefreshScope } from './refreshScope'
 import { signOnce } from './signing'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -108,4 +109,30 @@ test('only explicit unsupported signing can select the alternate wallet path', a
   assert.equal(await signOnce(async () => { throw {cause:{code:4200}} },
     async () => 'signed', async () => 'alternate'), 'alternate')
   assert.equal(await signOnce(async () => tx, async () => 'signed', async () => 'alternate'), 'signed')
+})
+
+test('a slow refresh cannot replace newer data or clear its loading state', () => {
+  const scope = createRefreshScope()
+  scope.activate()
+  const slow = scope.begin()!
+  assert.equal(scope.begin(true), undefined)
+  const latest = scope.begin()!
+  assert.equal(slow.current(), false)
+  assert.equal(slow.finish(), false)
+  assert.equal(latest.current(), true)
+  assert.equal(latest.finish(), true)
+  assert.ok(scope.begin(true))
+})
+
+test('view cleanup invalidates pending requests and callbacks, including after reactivation', () => {
+  const scope = createRefreshScope()
+  const close = scope.activate()
+  const pending = scope.begin()!
+  close()
+  assert.equal(scope.begin(), undefined)
+  assert.equal(pending.current(), false)
+  scope.activate()
+  const next = scope.begin()!
+  assert.equal(pending.finish(), false)
+  assert.equal(next.current(), true)
 })
