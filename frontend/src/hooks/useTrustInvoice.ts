@@ -9,21 +9,21 @@ import type { ContractName, Deployment } from '../lib/contracts'
 import { sendSync } from '../lib/sync'
 
 const chainId = monadTestnet.id
-export function useTrustRead(contracts: Deployment, name: ContractName, functionName: string,
+export function useTrustRead<Result = unknown>(contracts: Deployment, name: ContractName, functionName: string,
   args: readonly unknown[] = [], live = false) {
   return useReadContract({
     ...contracts[name], chainId, functionName, args,
-    query: { refetchInterval: live ? monadTestnet.blockTime : false }
+    query: { select: (value) => value as Result, refetchInterval: live ? monadTestnet.blockTime : false }
   })
 }
 
-export function useTrustWrite(contracts: Deployment, name: ContractName, functionName: string) {
+export function useTrustWrite<Args extends readonly unknown[] = readonly unknown[]>(contracts: Deployment, name: ContractName, functionName: string) {
   const client = config.getClient({ chainId })
   const { data: wallet } = useWalletClient()
   const cache = useQueryClient()
   return useMutation({
     retry: false,
-    mutationFn: async (args: readonly unknown[]) => {
+    mutationFn: async (args: Args) => {
       if (!wallet || await wallet.getChainId() !== chainId)
         throw new Error('Cüzdanı Monad Testnet ağına bağlayın')
       const { address, abi } = contracts[name]

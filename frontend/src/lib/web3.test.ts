@@ -55,3 +55,16 @@ test('wrong chain, revert and mismatched receipt fail', async () => {
   await assert.rejects(sendSync(mock('0x0'),tx), /revert/i)
   await assert.rejects(sendSync(mock('0x1',keccak256(raw(1))),tx), /makbuzu/)
 })
+
+test('panel hooks match exported function mutability', () => {
+  const { abis } = JSON.parse(readFileSync('../deployments/monad-testnet.json', 'utf8'))
+  const source = readFileSync('src/hooks/panels.ts', 'utf8')
+  const calls = [...source.matchAll(/return useTrust(Read|Write).*?\(contracts, '(\w+)', '(\w+)'/g)]
+  assert.equal(calls.length, source.match(/export function use/g)?.length)
+  for (const [,kind,contract,name] of calls) {
+    const fn = abis[contract].find((entry: {name:string; type:string}) =>
+      entry.type === 'function' && entry.name === name)
+    assert.ok(fn, name)
+    assert.equal(kind, ['pure','view'].includes(fn.stateMutability) ? 'Read' : 'Write', name)
+  }
+})
