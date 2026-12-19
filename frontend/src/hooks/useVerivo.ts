@@ -32,20 +32,25 @@ export function useVerivoWrite<Args extends readonly unknown[] = readonly unknow
       const account = wallet.account.address
       const data = encodeFunctionData({ abi, functionName, args })
       await simulateContract(client, { account, address, abi, functionName, args })
+      const writeFallback = async () => {
+        const hash: Hash = await wallet.writeContract({ account, address, abi, functionName, args, chain: monadTestnet })
+        const start = performance.now()
+        const receipt = await waitForTransactionReceipt(client, { hash })
+        const ms = Math.round(performance.now() - start)
+        if (receipt.status !== 'success') {
+          throw new Error('İşlem zincir üstünde revert edildi')
+        }
+        return { receipt, ms, explorer: monadTestnet.blockExplorers.default.url + '/tx/' + hash }
+      }
+      // Browser JSON-RPC wallets (e.g. MetaMask) reject eth_signTransaction with -32602 ("Missing or invalid parameters").
+      if (wallet.account.type !== 'local') {
+        return writeFallback()
+      }
       const request = await prepareTransactionRequest(client, { account, to: address, data, chain: monadTestnet })
       return signOnce(
         () => wallet.signTransaction({ ...request, account, chain: monadTestnet }),
         raw => sendSync(client, raw),
-        async () => {
-          const hash: Hash = await wallet.writeContract({ account, address, abi, functionName, args, chain: monadTestnet })
-          const start = performance.now()
-          const receipt = await waitForTransactionReceipt(client, { hash })
-          const ms = Math.round(performance.now() - start)
-          if (receipt.status !== 'success') {
-            throw new Error('İşlem zincir üstünde revert edildi')
-          }
-          return { receipt, ms, explorer: monadTestnet.blockExplorers.default.url + '/tx/' + hash }
-        }
+        writeFallback
       )
     },
     onSuccess: () => cache.invalidateQueries({ queryKey: ['readContract'] })
