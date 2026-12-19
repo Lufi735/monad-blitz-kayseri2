@@ -62,8 +62,11 @@ export function getCreditTierInfo(
     'blacklisted' | 'settledCount' | 'uniqueSuppliers' | 'snapshotTwabUsdc'
   >,
 ): CreditTierInfo {
-  if (profile.blacklisted || profile.snapshotTwabUsdc <= 0) {
+  if (profile.blacklisted) {
     return { tier: 0, ratePercent: 0, limitUsdc: 0, label: 'Kara Liste' };
+  }
+  if (profile.snapshotTwabUsdc <= 0) {
+    return { tier: 0, ratePercent: 0, limitUsdc: 0, label: 'Onaysız · %0' };
   }
   if (profile.settledCount >= 3 && profile.uniqueSuppliers >= 2) {
     return {
