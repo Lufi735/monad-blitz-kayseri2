@@ -58,6 +58,7 @@ export interface SupplierPanelProps {
   nowSec: number;
   activeActorAddress: string;
   busy: boolean;
+  isLiveMode?: boolean;
   onMint: (input: MintInvoiceInput) => Promise<void>;
   onStartAuction: (invoiceId: string) => Promise<void>;
   onFinalizeAuction: (invoiceId: string) => Promise<void>;
@@ -72,6 +73,7 @@ export function SupplierPanel({
   nowSec,
   activeActorAddress,
   busy,
+  isLiveMode = false,
   onMint,
   onStartAuction,
   onFinalizeAuction,
@@ -95,6 +97,12 @@ export function SupplierPanel({
     );
     if (active) setSupplierAddress(active.address);
   }, [activeActorAddress, state.actors]);
+
+  useEffect(() => {
+    if (buyers[0] && (!buyerAddress || !buyers.some((b) => b.address === buyerAddress))) {
+      setBuyerAddress(buyers[0].address);
+    }
+  }, [isLiveMode, buyers, buyerAddress]);
 
   const amountUsdc = Number(amountInput.replace(',', '.'));
   const dueDateUnix = Math.floor(new Date(dueLocal).getTime() / 1000);
@@ -198,17 +206,26 @@ export function SupplierPanel({
 
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-slate-300">Alıcı DAO</span>
-                <select
-                  value={buyerAddress}
-                  onChange={(e) => setBuyerAddress(e.target.value)}
-                  className={INPUT_CLASS}
-                >
-                  {buyers.map((b) => (
-                    <option key={b.id} value={b.address}>
-                      {b.label}
-                    </option>
-                  ))}
-                </select>
+                {isLiveMode ? (
+                  <input
+                    value={buyerAddress}
+                    onChange={(e) => setBuyerAddress(e.target.value)}
+                    placeholder="0x..."
+                    className={`${INPUT_CLASS} font-mono text-xs`}
+                  />
+                ) : (
+                  <select
+                    value={buyerAddress}
+                    onChange={(e) => setBuyerAddress(e.target.value)}
+                    className={INPUT_CLASS}
+                  >
+                    {buyers.map((b) => (
+                      <option key={b.id} value={b.address}>
+                        {b.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </label>
             </div>
 
@@ -259,7 +276,7 @@ export function SupplierPanel({
                 ) : (
                   fingerprint && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
-                      <Check className="h-3 w-3" /> Simülasyonda benzersiz
+                      <Check className="h-3 w-3" /> {isLiveMode ? 'Önizlemede benzersiz' : 'Simülasyonda benzersiz'}
                     </span>
                   )
                 )}

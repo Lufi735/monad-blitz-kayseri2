@@ -269,6 +269,7 @@ export interface FinancierPanelProps {
   nowSec: number;
   activeActorAddress: string;
   busy: boolean;
+  isLiveMode?: boolean;
   onPlaceBid: (auctionId: string, discountBps: number) => Promise<void>;
   onReportDefault: (invoiceId: string) => Promise<void>;
   onFastForwardDefault: (invoiceId: string) => Promise<void>;
@@ -279,6 +280,7 @@ export function FinancierPanel({
   nowSec,
   activeActorAddress,
   busy,
+  isLiveMode = false,
   onPlaceBid,
   onReportDefault,
   onFastForwardDefault,
@@ -463,16 +465,18 @@ export function FinancierPanel({
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => void onFastForwardDefault(invoice.id)}
-                      leftIcon={<FastForward className="h-3.5 w-3.5 text-amber-300" />}
-                      className="border-amber-400/45 bg-amber-400/12 text-amber-100 hover:bg-amber-400/22"
-                    >
-                      +30s İleri Sar
-                    </Button>
+                    {!isLiveMode && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void onFastForwardDefault(invoice.id)}
+                        leftIcon={<FastForward className="h-3.5 w-3.5 text-amber-300" />}
+                        className="border-amber-400/45 bg-amber-400/12 text-amber-100 hover:bg-amber-400/22"
+                      >
+                        +30s İleri Sar
+                      </Button>
+                    )}
                     <Button
                       variant="danger"
                       size="sm"
