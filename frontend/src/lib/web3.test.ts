@@ -8,25 +8,27 @@ import { sendSync } from './sync'
 
 const supplier = toHex(1, { size: 20 })
 test('canonical Solidity vector', () => {
-  assert.equal(fingerprint(supplier, ' inv-４２ '),
-    '0xd6eb06aba41a6ad21393a9206cb327fa5481a49087bae008506a666d4e3b3806')
-  assert.notEqual(fingerprint(supplier, 'A'), fingerprint(toHex(2, {size:20}), 'A'))
-  assert.throws(() => fingerprint(supplier, '  '))
+  const buyer = toHex(2, {size:20})
+  const digest = (id: string, amount = 2000000000n) => fingerprint(supplier, buyer, id, amount, 1900000000n)
+  assert.equal(digest(' inv-４２ '),
+    '0x5359ea49409a133b30d9a9cc41a3bb4c30c89ba2d21fe6cb2ac83da5dd287ca8')
+  assert.notEqual(digest('A'), digest('A', 1n))
+  assert.throws(() => digest('  '))
 })
 
-test('deployment requires distinct testnet contracts and ABIs', () => {
-  const contracts = Object.fromEntries(['InvoiceNFT','ReputationRegistry','FactoringMarket','MockUSDC']
-    .map((name,i) => [name, { address: toHex(i+1, {size:20}),
-      abi: [{ type:'function', name:'example', inputs:[], outputs:[], stateMutability:'view' }] }]))
-  const data = { chainId: monadTestnet.id, contracts }
+import { readFileSync } from 'node:fs'
+test('deployment uses exported ABIs and requires distinct testnet addresses', () => {
+  const data = JSON.parse(readFileSync('../deployments/monad-testnet.json', 'utf8'))
+  const names = ['InvoiceNFT','ReputationRegistry','FactoringMarket','MockUSDC']
+  for (const [i,name] of names.entries()) data.addresses[name] = toHex(i+1, {size:20})
   assert.equal(parseDeployment(data).InvoiceNFT.address, supplier)
   assert.throws(() => parseDeployment({...data, chainId: 1}))
-  for (const address of [zeroAddress, contracts.MockUSDC.address]) {
-    contracts.InvoiceNFT.address = address
+  for (const address of [null, zeroAddress, data.addresses.MockUSDC]) {
+    data.addresses.InvoiceNFT = address
     assert.throws(() => parseDeployment(data))
   }
-  contracts.InvoiceNFT.address = supplier
-  contracts.InvoiceNFT.abi = []
+  data.addresses.InvoiceNFT = supplier
+  data.abis.InvoiceNFT = []
   assert.throws(() => parseDeployment(data))
 })
 

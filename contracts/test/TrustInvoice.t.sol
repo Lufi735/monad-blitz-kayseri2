@@ -85,6 +85,32 @@ contract TrustInvoiceTest is Test {
         market.finalizeAuction(tokenId);
     }
 
+    function test_FrontendFingerprintVector() public view {
+        bytes32 digest = invoiceNFT.computeFingerprint(address(1), address(2), "INV-42", 2_000e6, 1_900_000_000);
+        assertEq(digest, 0x5359ea49409a133b30d9a9cc41a3bb4c30c89ba2d21fe6cb2ac83da5dd287ca8);
+    }
+
+    function test_OnlyOwnerCanListVerifiedInvoice() public {
+        uint256 id = _mintAndVerify(supplier1, "OWNER", 100e6, uint64(block.timestamp + 1 days));
+        vm.expectRevert(FactoringMarket.NotInvoiceOwner.selector);
+        vm.prank(stranger);
+        market.listInvoice(id, 1000, 1 hours);
+        vm.prank(supplier1);
+        market.listInvoice(id, 1000, 1 hours);
+    }
+
+    function test_OnlyDesignatedBuyerCanVerify() public {
+        uint64 due = uint64(block.timestamp + 1 days);
+        bytes32 fp = invoiceNFT.computeFingerprint(supplier1, buyer, "VERIFY", 100e6, due);
+        vm.prank(supplier1);
+        uint256 id = invoiceNFT.mintInvoice(buyer, 100e6, due, fp);
+        vm.expectRevert(InvoiceNFT.OnlyBuyerCanVerify.selector);
+        vm.prank(stranger);
+        invoiceNFT.verifyInvoice(id);
+        vm.prank(buyer);
+        invoiceNFT.verifyInvoice(id);
+    }
+
     function test_DuplicateFingerprintReverts() public {
         uint64 dueDate = uint64(block.timestamp + 30 days);
         uint128 amount = 2_000 * 1e6;

@@ -10,18 +10,19 @@ function record(x: unknown): x is Record<string, unknown> {
 }
 
 export function parseDeployment(data: unknown): Deployment {
-  if (!record(data) || data.chainId !== monadTestnet.id || !record(data.contracts))
+  if (!record(data) || data.chainId !== monadTestnet.id || !record(data.addresses) || !record(data.abis))
     throw new Error('Monad Testnet dağıtımı bekleniyor')
   const result = {} as Deployment
   const seen = new Set<Address>()
   for (const name of names) {
-    const item = data.contracts[name]
-    if (!record(item) || typeof item.address !== 'string' || !isAddress(item.address))
+    const raw = data.addresses[name]
+    if (raw === null) throw new Error(name + ' dağıtım adresi henüz yayımlanmadı')
+    if (typeof raw !== 'string' || !isAddress(raw))
       throw new Error(name + ' adresi geçersiz')
-    const address = getAddress(item.address)
+    const address = getAddress(raw)
     if (seen.has(address) || address === zeroAddress) throw new Error(name + ' adresi kullanılamaz')
     seen.add(address)
-    const abi = item.abi
+    const abi = data.abis[name]
     if (!Array.isArray(abi) || !abi.every(entry => record(entry) && typeof entry.type === 'string') ||
         !abi.some(entry => entry.type === 'function') ||
         abi.some(entry => entry.type === 'function' && (!entry.name || !Array.isArray(entry.inputs) ||
