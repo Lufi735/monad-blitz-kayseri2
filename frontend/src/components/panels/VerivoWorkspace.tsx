@@ -82,7 +82,7 @@ function WalletPanel({ contracts }: { contracts: Deployment }) {
               'Canlı Testnet moduna geçip cüzdan bağlayarak gerçek Monad Testnet işlemleri gönderebilirsiniz.'
             )}
           </p>
-          {!isConnected && (walletNotice || connectError?.message) && (
+          {(walletNotice || (!isConnected && connectError?.message)) && (
             <p className="text-xs font-medium text-amber-300" role="alert">
               {walletNotice ?? connectError?.message}
             </p>
@@ -99,9 +99,49 @@ function WalletPanel({ contracts }: { contracts: Deployment }) {
               Monad Testnet&apos;e Geç
             </Button>
           ) : (
-            <span className="rounded-full border border-emerald-400/45 bg-emerald-500/15 px-3 py-1 font-mono text-xs font-semibold text-emerald-200">
-              Bağlı · #{MONAD_DEPLOYMENT.chainId}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-emerald-400/45 bg-emerald-500/15 px-3 py-1 font-mono text-xs font-semibold text-emerald-200">
+                Bağlı · #{MONAD_DEPLOYMENT.chainId}
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  const eth = (
+                    window as {
+                      ethereum?: {
+                        request?: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
+                      };
+                    }
+                  ).ethereum;
+                  if (!eth?.request) {
+                    setWalletNotice('Cüzdan sağlayıcısı bulunamadı.');
+                    return;
+                  }
+                  try {
+                    await eth.request({
+                      method: 'wallet_addEthereumChain',
+                      params: [
+                        {
+                          chainId: '0x279f',
+                          chainName: 'Monad Testnet (Ankr)',
+                          nativeCurrency: { name: 'Monad', symbol: 'MON', decimals: 18 },
+                          rpcUrls: ['https://rpc.ankr.com/monad_testnet'],
+                          blockExplorerUrls: ['https://testnet.monadvision.com'],
+                        },
+                      ],
+                    });
+                    setWalletNotice(null);
+                  } catch {
+                    setWalletNotice(
+                      'Cüzdan RPC güncellemesini desteklemiyorsa telefon internetine (hotspot) geçip tekrar deneyin.',
+                    );
+                  }
+                }}
+                className="rounded-md border border-[#3781fc]/45 bg-[#03195b]/70 px-2.5 py-1 text-[11px] font-semibold text-[#cbe9fd] transition hover:bg-[#1951fc]/35"
+              >
+                Hızlı RPC (Ankr)
+              </button>
+            </div>
           )
         ) : (
           <Button

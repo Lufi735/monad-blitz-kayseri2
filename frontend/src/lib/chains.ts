@@ -1,7 +1,19 @@
 import { createConfig, http, injected, fallback } from 'wagmi'
-import { monadTestnet } from 'viem/chains'
+import { monadTestnet as viemMonadTestnet } from 'viem/chains'
 
-export { monadTestnet }
+export const monadTestnet = {
+  ...viemMonadTestnet,
+  rpcUrls: {
+    ...viemMonadTestnet.rpcUrls,
+    default: {
+      http: [
+        'https://rpc.ankr.com/monad_testnet',
+        'https://monad-testnet.api.onfinality.io/public',
+        'https://testnet-rpc.monad.xyz',
+      ] as const,
+    },
+  },
+} as unknown as typeof viemMonadTestnet
 
 const rawEndpoints = [
   process.env.NEXT_PUBLIC_MONAD_RPC_URL,

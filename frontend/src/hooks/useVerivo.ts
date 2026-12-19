@@ -36,7 +36,7 @@ function isTransportOrRateLimitError(error: unknown): boolean {
     }
     if (
       typeof message === 'string' &&
-      /429|rate limit|too many requests|failed to fetch|network error|timeout/i.test(message)
+      /429|rate limit|exceeds defined limit|too many requests|failed to fetch|network error|timeout/i.test(message)
     ) {
       return true
     }
@@ -107,13 +107,13 @@ export function useVerivoWrite<Args extends readonly unknown[] = readonly unknow
         const start = performance.now()
         let receipt
         try {
-          receipt = await waitForTransactionReceipt(wallet, {
+          receipt = await waitForTransactionReceipt(client, {
             hash,
             pollingInterval: 500,
             timeout: 45_000,
           })
         } catch {
-          receipt = await waitForTransactionReceipt(client, {
+          receipt = await waitForTransactionReceipt(wallet, {
             hash,
             pollingInterval: 500,
             timeout: 45_000,

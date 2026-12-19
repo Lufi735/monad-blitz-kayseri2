@@ -137,6 +137,13 @@ function formatContractError(error: unknown): { message: string; code: string } 
   if (/Cüzdanı Monad Testnet/i.test(raw)) {
     return { message: 'Cüzdanı Monad Testnet (10143) ağına bağlayın.', code: 'WrongChain' };
   }
+  if (/Request exceeds defined limit|-32005|\b429\b|Rate limit|Too many requests/i.test(raw)) {
+    return {
+      message:
+        'Cüzdanın Monad Testnet RPC’si rate limit (429) veriyor. Telefon internetine (hotspot) geçin veya cüzdanda RPC’yi https://rpc.ankr.com/monad_testnet yapın.',
+      code: 'RpcRateLimit',
+    };
+  }
   const shortMsg =
     error instanceof Error ? error.message.split('\n')[0].slice(0, 140) : 'İşlem başarısız oldu.';
   return { message: shortMsg, code: 'TxFailed' };
