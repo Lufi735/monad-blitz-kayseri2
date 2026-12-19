@@ -1,22 +1,14 @@
 # Verivo
 
-**Bir faturanın hikâyesi, ilk kayıttan son ödemeye.**
+Bir nakliye firması bugün teslim ettiği yükün ücretini 30 gün sonra alacak. Firma o kadar beklemek istemezse alacağını bir finansöre devredebilir. Buna faktoring deniyor. Peki 30 günün sonunda müşteri ödemeyi kime yapacak?
 
-Monad Blitz Kayseri · 19 Aralık 2026 · Monad Testnet
+Verivo’da bu sorunun cevabını faturanın kaydında tutuyoruz. Tedarikçi, alıcı ve finansör aynı kaydı kendi ekranlarından takip edebiliyor. Alacak el değiştirdiğinde ödemenin kime gideceği de güncelleniyor.
 
-[Hızlı başlangıç](#hızlı-başlangıç) · [Fatura akışı](#fatura-akışı) · [Sözleşmeler](#sözleşmeler) · [Testler](#testler) · [Ekip](#ekip)
+Projeyi Monad Blitz Kayseri’de geliştirdik. Uygulama Monad Testnet üzerinde çalışıyor. Cüzdan bağlamadan incelemek isteyenler için örnek faturalarla açılan bir demo da hazırladık.
 
-Bir tedarikçi müşterisine 30 gün vadeli bir fatura kesiyor. Müşteri faturayı onaylıyor. Birkaç gün sonra aynı kayıt, bu kez fatura numarasının başında fazladan bir boşlukla, tekrar sisteme giriyor. İki kaydın aynı faturaya ait olduğunu nasıl anlarız?
+## Yerelde çalıştırma
 
-Verivo’yu geliştirirken bu sorudan yola çıktık. Her faturaya beş bilgiden oluşan bir parmak izi veriyoruz. Aynı parmak izi ikinci kez geldiğinde sözleşme kaydı reddediyor. Ardından tedarikçi, alıcı ve finansör aynı kayıt üzerinden faturanın kimde olduğunu, hangi aşamada bulunduğunu ve ödemenin tamamlanıp tamamlanmadığını görebiliyor.
-
-> **Projenin kapsamı**
->
-> Verivo, Monad Testnet üzerinde çalışan bir hackathon prototipi. Demo verileri örnek amaçlıdır. MockUSDC bir test tokenıdır. Uygulama banka, e-fatura veya vergi sistemlerine bağlı değildir.
-
-## Hızlı başlangıç
-
-Arayüzü incelemek için Node.js ve npm yeterli. Projeyi Node.js 24 ile test ettik. Uygulama **Demo** modunda açılır. İlk inceleme için cüzdan, özel anahtar veya yerel blokzincir gerekmez.
+Node.js 24 ve npm ile denedik. Arayüzü açmak için cüzdan bağlamanız veya bir `.env` dosyası hazırlamanız gerekmiyor.
 
 ```bash
 git clone --recurse-submodules https://github.com/Lufi735/monad-blitz-kayseri2.git
@@ -25,28 +17,13 @@ npm ci
 npm run dev
 ```
 
-Tarayıcıda [localhost:3000](http://localhost:3000) adresini açın. İlk olarak tedarikçi panelindeki örnek faturanın numarasına ve parmak izine bakın. Numarayı küçük harfle yazdığınızda parmak izi aynı kalır. Vade değiştiğinde ise yeni bir değer görürsünüz.
+[localhost:3000](http://localhost:3000) adresinde uygulama **Demo** modunda açılıyor. Örnek faturalar ve hesaplar hazır geliyor. Sayfayı yenilediğinizde başlangıçtaki verilere dönüyorsunuz.
 
-### Ekrandaki veriler nereden geliyor?
+İlk kez bakıyorsanız tedarikçi ekranındaki fatura numarasını küçük harfle yazıp ekrandaki parmak izini karşılaştırın. Örneğin `inv-42` ve `INV-42` için aynı değeri göreceksiniz. Şimdi sadece vadeyi değiştirin. Numara aynı kaldığı hâlde parmak izi değişecek.
 
-| | Demo | Canlı |
-|---|---|---|
-| Veri kaynağı | Tarayıcıdaki örnek kayıtlar | Monad Testnet sözleşmeleri |
-| Kimlik | Örnek aktörler | Bağlı cüzdan adresi |
-| İşlem geçmişi | Yerel simülasyon | Testnet işlem makbuzları |
-| Yenileme | Örnek durum yeniden oluşturulur | Sözleşmelerden güncel veriler okunur |
+## Bir faturayı takip etmek
 
-Demo ekranındaki isteğe bağlı **parmak izi sorgusu** da Testnet’i okur. Bu sorgu yalnızca özeti gönderir ve zincire yeni kayıt yazmaz. Bu yüzden yerel demoda gördüğünüz bir fatura Testnet’te bulunmayabilir.
-
-## Fatura akışı
-
-Faktoring, bir tedarikçinin vadesini beklemeden alacağını bir finansöre devretmesidir. Verivo’da bu süreci üç kişinin gözünden izleyebilirsiniz.
-
-| Rol | Ekranda yanıtını aradığı soru |
-|---|---|
-| Tedarikçi | Alıcı faturayı onayladı mı? Alacağın sahibi şu anda kim? |
-| Alıcı | Hangi faturalar onay bekliyor? Ödemeler geçmişime nasıl yansıdı? |
-| Finansör | Açık artırmanın durumu ne? Ödeme yapıldı mı, vade aşıldı mı? |
+Tedarikçinin oluşturduğu fatura önce alıcının ekranına düşüyor. Alıcı onay verene kadar fatura açık artırmaya çıkamıyor. Açık artırmada finansörler iskonto oranı üzerinden teklif veriyor. Daha düşük bir teklif kabul edildiğinde sözleşme önceki teklif sahibinin MockUSDC’sini aynı işlemde iade ediyor.
 
 ```mermaid
 flowchart LR
@@ -58,42 +35,56 @@ flowchart LR
     D -->|Ek süre geçti ve bildirildi| F["Temerrüt"]
 ```
 
-Bir fatura açık artırmaya çıktığında finansörler iskonto oranı üzerinden yarışır. Daha düşük bir oran kabul edildiğinde önceki teklif sahibinin test tokenları aynı işlemde iade edilir. Açık artırma sonuçlandığında faturayı temsil eden NFT finansöre geçer. Alıcının ödemesini alan taraf o anda NFT’yi elinde tutan adrestir.
+Burada NFT’nin işlevi, alacağın o an kime ait olduğunu kaydetmek. Açık artırma başarıyla sonuçlandığında NFT tedarikçiden finansöre geçiyor. Alıcı faturayı ödediğinde sözleşme ödemeyi o anda NFT’yi elinde tutan adrese aktarıyor.
 
-**İki açık artırma aynı anda sonuçlanırsa ne olur?** İki fatura ayrı ayrı bakıldığında alıcının limitine sığabilir. İlk fatura finanse edildiğinde ikinci fatura için yeterli limit kalmayabilir. Bu nedenle sözleşme limiti hem listeleme sırasında hem de açık artırma sonuçlanırken kontrol eder. İkinci kontrol başarısız olursa açık artırma iptal edilir ve teklif iade edilir.
+Vade geçince fatura hemen temerrüde düşmüyor. Test ağında 30 saniyelik bir ek süre var. Bu süre de geçtikten sonra yetkili bir adres temerrüdü bildirirse sözleşme alıcıyı kara listeye alıp limitini sıfırlıyor.
 
-### Aynı fatura nasıl tanınıyor?
+### Aynı faturayı nasıl ayırt ediyoruz?
 
-Parmak izine **tedarikçi adresi, alıcı adresi, fatura numarası, tutar ve vade** girer. Arayüz önce numarayı standartlaştırır. Baştaki ve sondaki boşlukları siler, art arda gelen boşlukları teke indirir ve harfleri büyütür.
+Az önceki örnekte vadenin sonucu değiştirmesinin nedeni, fatura numarasının tek başına yeterli olmaması. İki farklı nakliye firması da yılın ilk faturasına `2026-001` numarasını verebilir.
 
-| Girilen numara | Hesaplamada kullanılan numara | Diğer dört alan aynıysa |
-|---|---|---|
-| `inv-42` | `INV-42` | İlk kayıt |
-| `  INV-42  ` | `INV-42` | Aynı parmak izi |
-| `INV-43` | `INV-43` | Farklı parmak izi |
+Verivo parmak izini hesaplarken şu beş alanı kullanıyor.
 
-[TypeScript kodu](frontend/src/lib/fingerprint.ts) ve [Solidity yardımcı fonksiyonu](contracts/src/InvoiceNFT.sol) aynı alan sırasını ve ABI kodlamasını kullanır. Tutar altı ondalıklı MockUSDC’nin en küçük birimiyle, vade Unix saniyesiyle ifade edilir.
+| Alan | Hesaplamaya giren değer |
+| --- | --- |
+| Tedarikçi | Faturayı düzenleyen hesabın adresi |
+| Alıcı | Ödemeyi yapacak hesabın adresi |
+| Fatura numarası | Başındaki ve sonundaki boşluklar silinmiş, içindeki ardışık boşluklar teke indirilmiş ve büyük harfe çevrilmiş metin |
+| Tutar | MockUSDC’nin en küçük birimiyle ifade edilen tam sayı |
+| Vade | Unix zaman damgası, saniye cinsinden |
 
-**Kontrolün sınırı önemli.** Sözleşme kendisine iletilen parmak izinin daha önce kullanılıp kullanılmadığını denetler. Belgenin gerçekliğini veya iletilen özetin belgeyle eşleştiğini bağımsız olarak doğrulamaz. Başka platformlardaki kayıtları da göremez.
+[Arayüzdeki hesaplamayı](frontend/src/lib/fingerprint.ts) ve [sözleşmedeki karşılığını](contracts/src/InvoiceNFT.sol) aynı örneklerle test ediyoruz. Sözleşme, daha önce kaydettiği bir parmak izini ikinci kez kabul etmiyor.
 
-### Alıcı geçmişi ve limitler
+Bu kontrolün kapsamı Verivo’ya iletilen parmak izleriyle sınırlı. Örneğin aynı belge farklı bir tutarla girilirse yeni bir parmak izi oluşur. Verivo’nun faturayı aslıyla karşılaştırabileceği bir e-fatura veya banka bağlantısı yok.
 
-Alıcının başlangıç verisi, 30 günlük zaman ağırlıklı ortalama hazine bakiyesini (TWAB) temsil eden bir kayıttır. Bu sürümde değeri yönetici sağlar. Protokol 30 günlük bakiyeyi kendisi ölçmez.
+### Limiti neden iki kez kontrol ediyoruz?
 
-| Kademe | Koşul | Hazine değerinin limite yansıyan payı |
-|---|---|---:|
-| 0 | Doğrulanmamış, bakiyesi sıfır veya kara listede | %0 |
-| 1 | Doğrulanmış ve pozitif bakiyeli alıcı | %2 |
-| 2 | En az bir ödeme ve bir tedarikçi | %8 |
-| 3 | En az üç ödeme ve iki farklı tedarikçi | %20 |
+Bir alıcının kullanılabilir limiti 5.000 MockUSDC olsun. Aynı anda 3.000’er MockUSDC tutarında iki faturası açık artırmaya çıkıyor. İkisi de tek başına limite sığıyor. İlk açık artırma sonuçlandığında ise geriye 2.000 kalıyor.
 
-Aynı tedarikçiye yapılan üç ödeme, ödeme sayısını üçe çıkarır. Farklı tedarikçi sayısı birde kalır. Böylece aynı iki adres arasındaki tekrarlar tek başına en üst kademeyi açmaz.
+Sadece listeleme anındaki limite baksaydık ikinci faturayı da finanse etmiş olacaktık. Bu yüzden [FactoringMarket](contracts/src/FactoringMarket.sol) açık artırma sonuçlanırken limiti tekrar kontrol ediyor. Bu örnekte ikinci açık artırma iptal ediliyor, teklif sahibine parası iade ediliyor ve fatura yeniden onaylı duruma dönüyor.
 
-Testnet’te vade sonrasındaki ek süre **30 saniye**. Sürenin dolması tek başına faturanın durumunu değiştirmez. Yetkili bir adresin temerrüdü bildirmesi gerekir. Bildirim kabul edildiğinde alıcı kara listeye alınır ve limiti sıfırlanır.
+Limit hesabında alıcının 30 günlük ortalama hazine bakiyesini (TWAB) temel alıyoruz. Prototipte bu değeri yönetici giriyor. Sözleşme 30 gün boyunca bakiyeyi kendisi takip etmiyor.
 
-## Sözleşmeler
+| Alıcının durumu | Ortalama bakiyenin limite ayrılan kısmı |
+| --- | ---: |
+| Doğrulanmamış, bakiyesi sıfır veya kara listede | %0 |
+| Doğrulanmış, henüz ödeme yapmamış | %2 |
+| En az bir tedarikçiye ödeme yapmış | %8 |
+| En az iki farklı tedarikçiye toplam üç veya daha fazla ödeme yapmış | %20 |
 
-Monad Testnet ağ kimliği **10143**. Uygulama adresleri ve ABI’leri [dağıtım dosyasından](deployments/monad-testnet.json) okur.
+[ReputationRegistry](contracts/src/ReputationRegistry.sol) ödeme sayısıyla farklı tedarikçi sayısını ayrı tutuyor. Aynı firmaya üç ödeme yapan bir alıcı, üç ödemeyi tamamlamış olsa da tek tedarikçiyle çalıştığı için %8 kademesinde kalıyor.
+
+## Demo ile Testnet arasındaki fark
+
+Demo kayıtları tarayıcıda tutuluyor. Tedarikçi ekranındaki **Parmak izini Testnet’te kontrol et** düğmesi ise doğrudan test ağını sorguluyor. Bu yüzden demoda az önce oluşturduğunuz bir faturanın Testnet’te kayıtlı olmadığını görmeniz normal.
+
+Canlı modda uygulama Monad Testnet’ten son 25 faturayı okuyor. Daha eski bir kaydın listede görünmemesi, zincirden silindiği anlamına gelmiyor. İşlem bildirimlerinde gördüğünüz milisaniye değeri de uygulamanın makbuzu ne kadar beklediğini gösteriyor. Cüzdanda onay vermek için harcadığınız süre buna dahil değil.
+
+Testlerde kurgusal fatura bilgileri kullanın. MockUSDC bir test tokenı olsa da zincire yazılan adresler, tutarlar ve vadeler herkese açık.
+
+### Monad Testnet sözleşmeleri
+
+Ağ kimliği `10143`. Arayüzün kullandığı adresler ve ABI’ler [monad-testnet.json](deployments/monad-testnet.json) dosyasında.
 
 | Sözleşme | Testnet adresi | Gezginde aç |
 |---|---|---|
@@ -102,43 +93,25 @@ Monad Testnet ağ kimliği **10143**. Uygulama adresleri ve ABI’leri [dağıt�
 | **InvoiceNFT** | `0xA7589108e1F7849052f6a2AD8f7656AE636DDaB7` | [MonadVision ↗](https://testnet.monadvision.com/address/0xA7589108e1F7849052f6a2AD8f7656AE636DDaB7) |
 | **FactoringMarket** | `0xE745B6e076b74339FA9B63dD984B25E40F9Ad95a` | [MonadVision ↗](https://testnet.monadvision.com/address/0xE745B6e076b74339FA9B63dD984B25E40F9Ad95a) |
 
-> **İsim değişikliği**
->
-> Verivo’nun ilk Testnet dağıtımı eski proje adıyla yapıldı. Bu nedenle mevcut InvoiceNFT sözleşmesinde `TrustInvoice` ve `TINV` görebilirsiniz. Güncel kaynak kodunda koleksiyon adı `Verivo`, simgesi `VRVO`. Bu değişiklik mevcut sözleşmelerin adreslerini değiştirmedi.
+İlk dağıtımı projeye Verivo adını vermeden önce yaptık. Bu yüzden gezginde NFT koleksiyonu hâlâ `TrustInvoice` (`TINV`) olarak görünebilir. Güncel kaynak kodunda adı `Verivo`, simgesi `VRVO`.
 
-## Kodda nereden başlamalı?
+## Geliştirme ve testler
 
-| Merak ettiğiniz konu | İlgili dosya |
-|---|---|
-| Fatura kimliği, sahiplik ve durumlar | [InvoiceNFT.sol](contracts/src/InvoiceNFT.sol) |
-| Alıcı geçmişi ve limit hesabı | [ReputationRegistry.sol](contracts/src/ReputationRegistry.sol) |
-| Açık artırma, iade ve ödeme | [FactoringMarket.sol](contracts/src/FactoringMarket.sol) |
-| Örnek kayıtlar ve yerel demo | [demoStore.ts](frontend/src/components/panels/demoStore.ts) |
-| Demo ile canlı ekran arasındaki geçiş | [VerivoWorkspace.tsx](frontend/src/components/panels/VerivoWorkspace.tsx) |
-| Canlı verilerin okunması ve yenilenmesi | [useLiveProtocol.ts](frontend/src/components/panels/useLiveProtocol.ts) |
-| Wagmi, Viem ve işlem makbuzları | [Veri katmanı notları](frontend/src/lib/README.md) |
+Arayüzdeki bir kaydın nereden geldiğini takip etmek için [VerivoWorkspace.tsx](frontend/src/components/panels/VerivoWorkspace.tsx) iyi bir başlangıç. Bu bileşen, seçilen moda göre [yerel demo verilerini](frontend/src/components/panels/demoStore.ts) veya [canlı sözleşme verilerini](frontend/src/components/panels/useLiveProtocol.ts) panellere aktarıyor.
 
-## Testler
-
-Aşağıdaki iki komut grubunu ayrı ayrı, depo kökünden çalıştırın.
-
-**Arayüz ve veri katmanı**
+Aşağıdaki komutları `frontend` klasöründe çalıştırabilirsiniz.
 
 ```bash
-cd frontend
-npm ci
 npm test
 npm run typecheck
 npm run build
 ```
 
-Yerel testler parmak izi eşleşmesini, hatalı dağıtım verilerini, cüzdan reddini ve geç dönen yanıtların güncel ekranı değiştirmemesini kontrol eder.
+`npm test` internet bağlantısı gerektirmiyor. Parmak izi hesabı, cüzdanda reddedilen istekler ve geciken bir yanıtın daha yeni verilerin üzerine yazması gibi durumları burada kontrol ediyoruz.
 
-İnternet erişimi olan bir ortamda `frontend` klasöründen `npm run test:testnet` çalıştırabilirsiniz. Bu test sözleşmelerin bağlantılarını, ek süreyi, token hassasiyetini ve örnek parmak izini zincirden okur. Cüzdan işlemi göndermez. Başarılı olması, tüm kullanıcı akışının canlı cüzdanlarla denendiği anlamına gelmez.
+`npm run test:testnet` ise dağıtılmış sözleşmelerin birbirine doğru bağlandığını ve örnek bir fatura için arayüzle aynı parmak izini ürettiğini kontrol ediyor. Bu test yalnızca okuma yapıyor. Cüzdanla gerçekleştirilen işlemleri uçtan uca kapsamıyor.
 
-**Akıllı sözleşmeler**
-
-Bu bölüm için Foundry gerekir. Alt modüller eksikse ilk komut OpenZeppelin ve forge-std bağımlılıklarını getirir.
+Solidity testleri için Foundry gerekiyor. Depo kökünden çalıştırın.
 
 ```bash
 git submodule update --init --recursive
@@ -146,38 +119,10 @@ cd contracts
 forge test --root . -vv
 ```
 
-[Verivo.t.sol](contracts/test/Verivo.t.sol) yerel EVM üzerinde çalışır. Mükerrer kayıt, yetki kontrolleri, eşzamanlı açık artırmalar, teklif iadesi ve iki farklı ek süre senaryosunu kapsar.
-
-<details>
-<summary><strong>Sık karşılaşılan sorular</strong></summary>
-
-**Canlı ekranda eski bir faturayı neden göremiyorum?**
-
-Panel son 25 faturayı okur. Ekrandaki liste, sözleşmenin tüm geçmişini göstermez.
-
-**Bildirimdeki milisaniye değeri neyi ölçüyor?**
-
-Uygulamanın işlem makbuzunu beklediği süreyi gösterir. Cüzdanın onay ekranında geçirilen süre bu ölçüme dahil değildir. Ağın kesinleşme süresi ayrıca ölçülmez.
-
-**Testnet sorgusu başarısız olursa neyi kontrol etmeliyim?**
-
-Önce ağ bağlantısını ve RPC hizmetinin yanıt verip vermediğini kontrol edin. Okuma isteklerinde hız sınırına karşı yedek bir RPC bulunur. Adres veya ABI değiştiyse dağıtım dosyasını güncelledikten sonra arayüzü yeniden derleyin.
-
-**Gerçek bir fatura kullanabilir miyim?**
-
-Demo için kurgusal bilgiler kullanın. Zincire kaydedilen adresler, tutarlar ve vadeler herkese açıktır. Özel anahtarları ve müşteri belgelerini depoya eklemeyin.
-
-</details>
+Yukarıdaki iki açık artırma örneğinin testini [Verivo.t.sol](contracts/test/Verivo.t.sol) dosyasında `test_ConcurrentAuctionsSafelyCancelAndRefundOnLimitBreach` adıyla bulabilirsiniz. Aynı dosyada mükerrer kayıt, alıcı onayı, teklif iadesi ve farklı ek süreler için de testler var.
 
 ## Ekip
 
-Verivo’yu **19 Aralık 2026’da Monad Blitz Kayseri** için dört kişi geliştirdik.
+**Emir** akıllı sözleşmeleri yazıp test ağına dağıttı. **Orkun** sözleşme testleri, parmak izi hesabı ve Web3 veri katmanı üzerinde çalıştı. **Kerem** rol panellerini hazırlayıp canlı moda bağladı. **İso** arayüzü tasarladı, ortak bileşenleri hazırladı ve yayın kontrollerini üstlendi.
 
-| Ekip üyesi | Katkısı |
-|---|---|
-| Emir | Akıllı sözleşmeler, protokol mimarisi ve Testnet dağıtımı |
-| Orkun | Sözleşme testleri, parmak izi ve Web3 veri katmanı |
-| Kerem | Next.js uygulaması, rol panelleri ve canlı mod |
-| İso | Görsel tasarım, ortak arayüz bileşenleri ve yayın kontrolleri |
-
-[Görev dağılımı](TEAM.md) · [Yol haritası](ROADMAP.md) · [90 saniyelik demo metni](DEMO_SCRIPT_90S.md)
+[Görev dağılımı](TEAM.md) · [Yol haritası](ROADMAP.md) · [Demo metni](DEMO_SCRIPT_90S.md)
