@@ -387,7 +387,7 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
     void refresh();
     const id = window.setInterval(() => {
       void refresh(true);
-    }, 4000);
+    }, 15000);
     return () => {
       deactivate();
       window.clearInterval(id);

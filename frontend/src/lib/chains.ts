@@ -2,15 +2,38 @@ import { createConfig, http, injected, fallback } from 'wagmi'
 import { monadTestnet } from 'viem/chains'
 
 export { monadTestnet }
+
+const rawEndpoints = [
+  process.env.NEXT_PUBLIC_MONAD_RPC_URL,
+  'https://rpc.ankr.com/monad_testnet',
+  'https://monad-testnet.api.onfinality.io/public',
+  'https://monad-testnet.drpc.org',
+  'https://10143.rpc.thirdweb.com',
+  'https://testnet-rpc.monad.xyz',
+].filter((url): url is string => Boolean(url))
+
+const uniqueEndpoints = [...new Set(rawEndpoints)]
+
 export const config = createConfig({
   ssr: true,
   connectors: [injected()],
   chains: [monadTestnet],
-  transports: { [monadTestnet.id]: fallback([
-    http(process.env.NEXT_PUBLIC_MONAD_RPC_URL, { retryCount: 0 }),
-    http('https://monad-testnet.drpc.org', {
-      retryCount: 0,
-      methods: { exclude: ['eth_sendRawTransactionSync', 'eth_sendRawTransaction', 'eth_sendTransaction'] }
-    })
-  ], { retryCount: 0 }) }
+  transports: {
+    [monadTestnet.id]: fallback(
+      uniqueEndpoints.map((url, idx) =>
+        http(url, {
+          retryCount: idx === 0 ? 1 : 0,
+          retryDelay: 300,
+          ...(idx === 0
+            ? {}
+            : {
+                methods: {
+                  exclude: ['eth_sendRawTransactionSync'],
+                },
+              }),
+        }),
+      ),
+      { retryCount: 0 },
+    ),
+  },
 })
