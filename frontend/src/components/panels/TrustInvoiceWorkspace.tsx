@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Deployment } from '@/lib/contracts';
+import { useGracePeriod, useTotalInvoices } from '@/hooks/panels';
 import { ExternalLink, RotateCcw, Wallet } from 'lucide-react';
 import { useAccount, useConnect, useSwitchChain } from 'wagmi';
 import { monadTestnet } from 'viem/chains';
@@ -42,7 +44,9 @@ const DEMO_STEPS = [
   '6. Temerrüt',
 ] as const;
 
-function WalletPanel() {
+function WalletPanel({ contracts }: { contracts: Deployment }) {
+  const invoices = useTotalInvoices(contracts);
+  const grace = useGracePeriod(contracts);
   const { address, isConnected, chainId } = useAccount();
   const { connectors, connect, isPending } = useConnect();
   const { switchChain, isPending: isSwitching } = useSwitchChain();
@@ -55,6 +59,12 @@ function WalletPanel() {
           <p className="heading-display flex items-center gap-2 text-base font-extrabold text-white">
             <Wallet className="h-4 w-4 text-[#cbe9fd]" /> Canlı Cüzdan (Monad Testnet #
             {MONAD_DEPLOYMENT.chainId})
+          </p>
+          <p className="mb-3 text-xs text-zinc-200" aria-live="polite">
+        {invoices.isError || grace.isError ? 'Testnet verisi alınamadı' :
+          invoices.data === undefined || grace.data === undefined ? 'Sözleşmeler okunuyor…' :
+          `Toplam fatura ${invoices.data} · Temerrüt ek süresi ${grace.data} sn`}
+        <button className="ml-3 underline" onClick={() => { void invoices.refetch(); void grace.refetch(); }}>Yenile</button>
           </p>
           <p className="mt-0.5 text-xs text-slate-200">
             {isConnected ? (
@@ -93,7 +103,7 @@ function WalletPanel() {
   );
 }
 
-export function TrustInvoiceWorkspace() {
+export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) {
   const [mounted, setMounted] = useState(false);
   const [demoState, setDemoState] = useState<TrustInvoiceState | null>(null);
   const [nowSec, setNowSec] = useState(0);
@@ -267,12 +277,10 @@ export function TrustInvoiceWorkspace() {
         status: tx.status === 'Finalized' ? 'confirmed' : 'error',
         title:
           tx.status === 'Finalized'
-            ? `${tx.action} Kesinleşti`
-            : `${tx.action} Reddedildi`,
+            ? `${tx.action} · Simülasyon`
+            : `${tx.action} Reddedildi · Simülasyon`,
         message: tx.summary,
         latencyMs: tx.finalityMs,
-        txHash: tx.txHash,
-        explorerUrl: tx.explorerUrl,
         actionTag: tx.action,
       }));
   }, [demoState, dismissedToastIds]);
@@ -336,7 +344,7 @@ export function TrustInvoiceWorkspace() {
         }
       >
         <div className="space-y-4">
-          {showWallet && <WalletPanel />}
+          {showWallet && <WalletPanel contracts={contracts} />}
 
           {/* Structured 5-column Demo Actors Grid + Dotted Step Progress Bar */}
           <GlassCard className="space-y-3.5 p-4">
@@ -427,6 +435,7 @@ export function TrustInvoiceWorkspace() {
           <div key={roleTab} className="panel-enter">
             {roleTab === 'supplier' && (
               <SupplierPanel
+                contracts={contracts}
                 state={demoState}
                 nowSec={nowSec}
                 activeActorAddress={activeActor.address}

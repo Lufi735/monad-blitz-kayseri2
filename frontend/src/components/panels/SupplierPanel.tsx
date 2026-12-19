@@ -1,5 +1,8 @@
 'use client';
 
+import type { Hex } from 'viem';
+import type { Deployment } from '@/lib/contracts';
+import { useFingerprintUsed } from '@/hooks/panels';
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -33,7 +36,24 @@ function toLocalInputValue(unixSec: number): string {
   return local.toISOString().slice(0, 16);
 }
 
+function ChainFingerprint({ contracts, digest }: { contracts: Deployment; digest: Hex }) {
+  const check = useFingerprintUsed(contracts, digest);
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
+      <span className={check.data || check.isError ? 'text-amber-300' : 'text-zinc-300'}>
+        Monad Testnet · {check.isFetching ? 'Kontrol ediliyor…' :
+          check.isError ? 'Sorgu başarısız' :
+          check.data === true ? 'Bu parmak izi kayıtlı' :
+          check.data === false ? 'Bu parmak izi kayıtlı değil' : 'Veri bekleniyor'}
+      </span>
+      <button type="button" className="underline" disabled={check.isFetching}
+        onClick={() => void check.refetch()}>Yenile</button>
+    </div>
+  );
+}
+
 export interface SupplierPanelProps {
+  contracts: Deployment;
   state: TrustInvoiceState;
   nowSec: number;
   activeActorAddress: string;
@@ -47,6 +67,7 @@ const INPUT_CLASS =
   'w-full rounded-xl border border-[#cbe9fd]/15 bg-[#060a18]/85 px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-[#3781fc] focus:ring-2 focus:ring-[#1951fc]/30';
 
 export function SupplierPanel({
+  contracts,
   state,
   nowSec,
   activeActorAddress,
@@ -79,6 +100,7 @@ export function SupplierPanel({
   const dueDateUnix = Math.floor(new Date(dueLocal).getTime() / 1000);
   const normalizedNumber = normalizeInvoiceNumber(invoiceNumber);
 
+  const [checkedHash, setCheckedHash] = useState<Hex>();
   const fingerprint = useMemo(() => {
     if (!supplierAddress || !buyerAddress || !normalizedNumber) return null;
     if (!Number.isFinite(amountUsdc) || amountUsdc <= 0) return null;
@@ -143,8 +165,6 @@ export function SupplierPanel({
           fingerprint={duplicateTx.detail ?? ''}
           invoiceNumber={normalizedNumber}
           latencyMs={duplicateTx.finalityMs}
-          txHash={duplicateTx.txHash}
-          explorerUrl={duplicateTx.explorerUrl}
           onDismiss={() => setDismissedDupTxId(duplicateTx.id)}
         />
       )}
@@ -239,7 +259,7 @@ export function SupplierPanel({
                 ) : (
                   fingerprint && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
-                      <Check className="h-3 w-3" /> Benzersiz
+                      <Check className="h-3 w-3" /> Simülasyonda benzersiz
                     </span>
                   )
                 )}
@@ -247,6 +267,10 @@ export function SupplierPanel({
               <p className="mt-1 truncate font-mono text-xs text-white">
                 {fingerprint ?? 'Geçerli girdi bekleniyor…'}
               </p>
+              {fingerprint && (checkedHash === fingerprint
+                ? <ChainFingerprint contracts={contracts} digest={fingerprint} />
+                : <button type="button" className="mt-2 text-xs text-sky-200 underline"
+                    onClick={() => setCheckedHash(fingerprint)}>Parmak izini Testnet’te kontrol et</button>)}
             </div>
 
             <div className="flex flex-col gap-2 pt-1">

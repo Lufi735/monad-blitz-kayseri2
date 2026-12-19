@@ -71,7 +71,6 @@ export interface TxTelemetry {
   txHash: string;
   summary: string;
   timestamp: number;
-  explorerUrl: string;
   detail?: string;
 }
 
