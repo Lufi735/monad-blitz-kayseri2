@@ -11,10 +11,12 @@ import {
   keccak256,
   parseAbiParameters,
   parseUnits,
+  stringToBytes,
   toHex,
   type Address,
   type Hash,
 } from 'viem';
+import { MONAD_DEPLOYMENT } from './deploymentInfo';
 import type {
   ActionResult,
   ActorWallet,
@@ -27,8 +29,8 @@ import type {
   TxTelemetry,
 } from './types';
 
-export const EXPLORER_TX_BASE = 'https://testnet.monadexplorer.com/tx';
-export const DEMO_GRACE_PERIOD_SEC = 30;
+export const EXPLORER_TX_BASE = `${MONAD_DEPLOYMENT.explorerUrl}/tx`;
+export const DEMO_GRACE_PERIOD_SEC = MONAD_DEPLOYMENT.gracePeriodSeconds;
 export const MAINNET_GRACE_PERIOD_SEC = 7 * 24 * 60 * 60;
 export const MIN_DISCOUNT_BPS = 10;
 
@@ -51,18 +53,18 @@ export interface CanonicalFingerprintInput {
 }
 
 /**
- * Canonical invoice fingerprint:
- * keccak256(abi.encode(supplier, buyer, normalizedInvoiceNumber, amountWei, dueDateUnix))
- * Matches the planned lib/fingerprint.ts + InvoiceNFT.sol encoding.
+ * Canonical invoice fingerprint (bit-for-bit parity with InvoiceNFT.sol):
+ * keccak256(abi.encode(supplier, buyer, keccak256(bytes(normalizedInvoiceNumber)), faceValue, dueDate))
  */
 export function computeCanonicalFingerprint(input: CanonicalFingerprintInput): Hash {
   const amountWei = parseUnits(input.amountUsdc.toString(), 6);
+  const invoiceNumberHash = keccak256(stringToBytes(normalizeInvoiceNumber(input.invoiceNumber)));
   const encoded = encodeAbiParameters(
-    parseAbiParameters('address, address, string, uint256, uint256'),
+    parseAbiParameters('address, address, bytes32, uint128, uint64'),
     [
       getAddress(input.supplier as Address),
       getAddress(input.buyer as Address),
-      normalizeInvoiceNumber(input.invoiceNumber),
+      invoiceNumberHash,
       amountWei,
       BigInt(Math.floor(input.dueDateUnix)),
     ],
@@ -70,16 +72,23 @@ export function computeCanonicalFingerprint(input: CanonicalFingerprintInput): H
   return keccak256(encoded);
 }
 
+/**
+ * Matches ReputationRegistry.sol getTier / getTierBps thresholds exactly:
+ * - Tier 0 (0%): blacklisted or zero snapshot TWAB
+ * - Tier 1 (2%): verified DAO baseline
+ * - Tier 2 (8%): settledCount >= 1 && uniqueSuppliers >= 1
+ * - Tier 3 (20%): settledCount >= 3 && uniqueSuppliers >= 2
+ */
 export function getCreditTierInfo(
   profile: Pick<
     BuyerProfile,
     'blacklisted' | 'settledCount' | 'uniqueSuppliers' | 'snapshotTwabUsdc'
   >,
 ): CreditTierInfo {
-  if (profile.blacklisted) {
+  if (profile.blacklisted || profile.snapshotTwabUsdc <= 0) {
     return { tier: 0, ratePercent: 0, limitUsdc: 0, label: 'Kara Liste' };
   }
-  if (profile.settledCount >= 5 && profile.uniqueSuppliers >= 3) {
+  if (profile.settledCount >= 3 && profile.uniqueSuppliers >= 2) {
     return {
       tier: 3,
       ratePercent: 20,
@@ -87,7 +96,7 @@ export function getCreditTierInfo(
       label: 'Tier 3: %20',
     };
   }
-  if (profile.settledCount >= 2 && profile.uniqueSuppliers >= 2) {
+  if (profile.settledCount >= 1 && profile.uniqueSuppliers >= 1) {
     return {
       tier: 2,
       ratePercent: 8,
@@ -313,7 +322,7 @@ export function createInitialState(nowSec: number = Math.floor(Date.now() / 1000
       address: BUYER,
       name: 'AlphaDAO Treasury',
       snapshotTwabUsdc: 250000,
-      settledCount: 1,
+      settledCount: 2,
       uniqueSuppliers: 1,
       uniqueSupplierAddresses: [SUPPLIER1],
       blacklisted: false,

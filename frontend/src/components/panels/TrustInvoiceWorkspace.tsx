@@ -27,10 +27,12 @@ import {
   reportDefault,
   resetDemo,
   settleInvoice,
+  shortHash,
   startAuction,
   verifyInvoice,
   type MintInvoiceInput,
 } from './demoStore';
+import { DEPLOYED_CONTRACTS, MONAD_DEPLOYMENT } from './deploymentInfo';
 import { SupplierPanel } from './SupplierPanel';
 import { BuyerDaoPanel } from './BuyerDaoPanel';
 import { FinancierPanel } from './FinancierPanel';
@@ -436,6 +438,28 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
             />
           )}
         </div>
+
+        {/* Live Monad Testnet deployed contracts (Gate 2 proof) */}
+        {DEPLOYED_CONTRACTS.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.04] px-4 py-2.5 text-[11px]">
+            <span className="font-semibold uppercase tracking-wide text-emerald-300">
+              Monad Testnet Canlı Kontratlar
+            </span>
+            {DEPLOYED_CONTRACTS.map((contract) => (
+              <a
+                key={contract.name}
+                href={contract.explorerUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-black/30 px-2.5 py-1 font-mono text-zinc-200 transition hover:border-emerald-400/50 hover:text-white"
+              >
+                <span className="text-zinc-400">{contract.name}:</span>
+                <span>{shortHash(contract.address)}</span>
+                <ExternalLink className="h-3 w-3 text-emerald-300" />
+              </a>
+            ))}
+          </div>
+        )}
 
         {/* Honest footer (Gate 3) */}
         <footer className="mt-6 rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 text-[11px] leading-relaxed text-zinc-500">
