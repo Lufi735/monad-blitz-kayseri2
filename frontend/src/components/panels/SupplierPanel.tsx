@@ -195,7 +195,9 @@ export function SupplierPanel({
         <DuplicateRejectBanner
           fingerprint={duplicateTx.detail ?? ''}
           invoiceNumber={normalizedNumber}
-          latencyMs={duplicateTx.finalityMs}
+          message={isLiveMode
+            ? 'Bu parmak izi Monad Testnet üzerinde zaten kayıtlı.'
+            : 'Simülasyonda bu parmak izi zaten kayıtlı. Zincire işlem gönderilmedi.'}
           onDismiss={() => setDismissedDupTxId(duplicateTx.id)}
         />
       )}

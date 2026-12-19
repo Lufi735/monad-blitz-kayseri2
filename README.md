@@ -78,7 +78,7 @@ npm run dev
 ```
 Open `http://localhost:3000`.
 
-> **Note:** Until the live Wagmi/Viem write hooks (`frontend/src/lib/` & `frontend/src/hooks/`) are connected, the UI clearly labels its interactive role workspace as Simulation Preview while reading live contract metadata and explorer links directly from `deployments/monad-testnet.json`.
+> **Workspace modes.** The app opens in Demo mode. Its records and actions are local simulations. The optional fingerprint lookup reads Monad Testnet. Live mode uses Wagmi and Viem hooks with the contract addresses and ABIs in `deployments/monad-testnet.json`. The read-only integration test checks the deployed contracts. It does not verify wallet writes or the full demo flow.
 
 ---
 

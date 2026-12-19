@@ -7,7 +7,6 @@ import { cn } from './cn';
 export interface DuplicateRejectBannerProps {
   fingerprint: string;
   invoiceNumber?: string;
-  latencyMs?: number;
   txHash?: string;
   explorerUrl?: string;
   message?: string;
@@ -18,10 +17,9 @@ export interface DuplicateRejectBannerProps {
 export function DuplicateRejectBanner({
   fingerprint,
   invoiceNumber,
-  latencyMs,
   txHash,
   explorerUrl,
-  message = 'Aynı fatura parmak izi (keccak256) zaten kayıtlı; ikinci kez finansman zincir üstünde engellendi.',
+  message = 'Bu fatura parmak izi zaten kayıtlı.',
   onDismiss,
   className,
 }: DuplicateRejectBannerProps) {
@@ -49,11 +47,6 @@ export function DuplicateRejectBanner({
             <span className="rounded-full border border-red-300/40 bg-red-500/25 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-red-100">
               DuplicateFingerprint
             </span>
-            {typeof latencyMs === 'number' && (
-              <span className="rounded-full border border-white/20 bg-black/40 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-white">
-                ~{latencyMs} ms
-              </span>
-            )}
             {invoiceNumber && (
               <span className="font-mono text-xs text-red-100/90">#{invoiceNumber}</span>
             )}
