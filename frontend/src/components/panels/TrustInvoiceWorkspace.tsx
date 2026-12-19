@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RotateCcw, Wallet } from 'lucide-react';
+import { ExternalLink, RotateCcw, Wallet } from 'lucide-react';
 import { useAccount, useConnect, useSwitchChain } from 'wagmi';
 import { monadTestnet } from 'viem/chains';
 import { AppShell } from '../layout';
@@ -16,10 +16,12 @@ import {
   reportDefault,
   resetDemo,
   settleInvoice,
+  shortHash,
   startAuction,
   verifyInvoice,
   type MintInvoiceInput,
 } from './demoStore';
+import { DEPLOYED_CONTRACTS, MONAD_DEPLOYMENT } from './deploymentInfo';
 import { SupplierPanel } from './SupplierPanel';
 import { BuyerDaoPanel } from './BuyerDaoPanel';
 import { FinancierPanel } from './FinancierPanel';
@@ -51,13 +53,14 @@ function WalletPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="heading-display flex items-center gap-2 text-base font-extrabold text-white">
-            <Wallet className="h-4 w-4 text-[#cbe9fd]" /> Canlı Cüzdan (Monad Testnet)
+            <Wallet className="h-4 w-4 text-[#cbe9fd]" /> Canlı Cüzdan (Monad Testnet #
+            {MONAD_DEPLOYMENT.chainId})
           </p>
           <p className="mt-0.5 text-xs text-slate-200">
             {isConnected ? (
               <span className="font-mono">{address}</span>
             ) : (
-              'Şu an popup’sız Simülasyon modunda çalışır.'
+              'Sözleşmeler testnet üzerinde canlı; write hook’lar bağlanana kadar Simülasyon modunda çalışır.'
             )}
           </p>
         </div>
@@ -73,7 +76,7 @@ function WalletPanel() {
             </Button>
           ) : (
             <span className="rounded-full border border-emerald-400/45 bg-emerald-500/15 px-3 py-1 font-mono text-xs font-semibold text-emerald-200">
-              Bağlı · #10143
+              Bağlı · #{MONAD_DEPLOYMENT.chainId}
             </span>
           )
         ) : (
@@ -293,6 +296,7 @@ export function TrustInvoiceWorkspace() {
         onRoleChange={handleRoleChange}
         roleCounts={roleCounts}
         navbarProps={{
+          chainId: MONAD_DEPLOYMENT.chainId,
           simulationMode: true,
           actionsSlot: (
             <div className="flex items-center gap-2">
@@ -316,6 +320,20 @@ export function TrustInvoiceWorkspace() {
             </div>
           ),
         }}
+        footerNote={
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <strong className="font-bold text-white">Kapsam (Gate 3):</strong>
+            <span>MVP: Snapshot TWAB</span>
+            <span>·</span>
+            <span className="font-mono text-[#cbe9fd]">
+              gracePeriod: {MONAD_DEPLOYMENT.gracePeriodSeconds}s (Mainnet: 7 gün)
+            </span>
+            <span>·</span>
+            <span>4 sözleşme Monad Testnet&apos;te canlı</span>
+            <span>·</span>
+            <span>V2: Otomatik Safe/ZK İspatı</span>
+          </p>
+        }
       >
         <div className="space-y-4">
           {showWallet && <WalletPanel />}
@@ -439,6 +457,28 @@ export function TrustInvoiceWorkspace() {
               />
             )}
           </div>
+
+          {/* Live Monad Testnet deployed contracts (Gate 2 proof) */}
+          {DEPLOYED_CONTRACTS.length > 0 && (
+            <GlassCard className="flex flex-wrap items-center gap-2 px-4 py-3 text-[11px]">
+              <span className="font-mono font-bold uppercase tracking-wider text-emerald-300">
+                Monad Testnet Canlı Kontratlar
+              </span>
+              {DEPLOYED_CONTRACTS.map((contract) => (
+                <a
+                  key={contract.name}
+                  href={contract.explorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/35 px-2.5 py-1 font-mono text-slate-200 transition hover:border-[#3781fc]/60 hover:text-white"
+                >
+                  <span className="text-slate-400">{contract.name}:</span>
+                  <span>{shortHash(contract.address)}</span>
+                  <ExternalLink className="h-3 w-3 text-emerald-300" />
+                </a>
+              ))}
+            </GlassCard>
+          )}
         </div>
       </AppShell>
 

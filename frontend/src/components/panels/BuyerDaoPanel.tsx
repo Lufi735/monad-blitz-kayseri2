@@ -54,7 +54,7 @@ export function BuyerDaoPanel({ state, nowSec, busy, onVerify, onSettle }: Buyer
         <p className="flex flex-wrap items-center gap-2 text-xs text-slate-200">
           <ShieldAlert className="h-4 w-4 shrink-0 text-amber-300" />
           <strong className="font-bold text-white">Wash Factoring Koruması:</strong>
-          <span>Tier 2 (≥2 ödeme, ≥2 tedarikçi) · Tier 3 (≥5 ödeme, ≥3 tedarikçi)</span>
+          <span>Tier 2 (≥1 ödeme, ≥1 tedarikçi) · Tier 3 (≥3 ödeme, ≥2 tedarikçi)</span>
         </p>
       </GlassCard>
 

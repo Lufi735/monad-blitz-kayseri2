@@ -7,10 +7,10 @@
   "twabIsSnapshotMVP": true,
   "deployedAt": null,
   "addresses": {
-    "MockUSDC": null,
-    "ReputationRegistry": null,
-    "InvoiceNFT": null,
-    "FactoringMarket": null
+    "MockUSDC": "0xFdFdD0796FD80e73A10e26a4928F4eB193992df5",
+    "ReputationRegistry": "0x09c2a5604eF77b99f28cD44d6659923C905D600D",
+    "InvoiceNFT": "0xA7589108e1F7849052f6a2AD8f7656AE636DDaB7",
+    "FactoringMarket": "0xE745B6e076b74339FA9B63dD984B25E40F9Ad95a"
   },
   "abis": {
     "MockUSDC": [
