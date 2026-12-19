@@ -1,29 +1,8 @@
 import type { Metadata } from 'next';
-import { JetBrains_Mono, Plus_Jakarta_Sans, Unbounded } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { CustomCursor } from '../components/ui/CustomCursor';
 import './globals.css';
 import { Providers } from './providers';
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['500', '600', '700', '800'],
-  variable: '--font-jakarta',
-  display: 'swap',
-});
-
-const unbounded = Unbounded({
-  subsets: ['latin', 'latin-ext'],
-  variable: '--font-unbounded',
-  display: 'swap',
-});
-
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-mono',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: 'TrustInvoice — Monad B2B Fatura Faktoring',
@@ -37,10 +16,15 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html
-      lang="tr"
-      className={`dark ${plusJakartaSans.variable} ${unbounded.variable} ${jetBrainsMono.variable}`}
-    >
+    <html lang="tr" className="dark">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Unbounded:wght@600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="aurora-bg min-h-screen bg-[#04060d] font-sans text-white antialiased selection:bg-[#1951fc]/45 selection:text-white">
         <CustomCursor />
         <Providers>{children}</Providers>
