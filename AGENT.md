@@ -2,6 +2,8 @@
 
 Bu dosya, **TrustInvoice** reposunda çalışan yapay zeka kodlama ajanları için bağlayıcı mimari, güvenlik ve kodlama standartlarını tanımlar.
 
+> **Zorunlu Referans:** Bu repoda çalışan tüm ekip üyelerinin (Emir, Orkun, Kerem, İso) yapay zeka ajanları, herhangi bir kod veya tasarım üretmeden önce [MONAD_BLITZ_RULES.md](./MONAD_BLITZ_RULES.md) dosyasını okumalı ve tüm eleme kapılarına (Gate 1–3), 16:30 teslim dondurmasına, ≤90 sn demo sınırına ve teknik Monad kurallarına **mutlaka** sadık kalmalıdır.
+
 ## 1. Proje Bağlamı ve Teknoloji Yığını
 * **Protokol:** Monad üzerinde kripto-yerel B2B fatura faktoring, kanonik mükerrerlik engelleme, canlı ters açık artırma ve zincir üstü kredi limiti/temerrüt protokolü.
 * **Akıllı Sözleşmeler:** Solidity `^0.8.24`, Foundry / Monad Foundry (`forge`, `cast`), OpenZeppelin v5 (`ERC721`, `Ownable2Step`, `SafeERC20`, `ReentrancyGuard`).
