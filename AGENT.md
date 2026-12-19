@@ -25,6 +25,9 @@ Bu dosya, **TrustInvoice** reposunda çalışan yapay zeka kodlama ajanları iç
     └── src/
         ├── app/
         ├── components/
+        │   ├── layout/            # Navbar, ağ rozeti, rol sekmeleri, faucet çubuğu
+        │   ├── ui/                # Kartlar, rozetler, mükerrer ret banner'ı, ms toast
+        │   └── panels/            # Tedarikçi, Alıcı DAO, Finansör rol panelleri
         ├── hooks/
         └── lib/
             ├── chains.ts          # Viem 2.40+ native Monad chain tanımı
