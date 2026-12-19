@@ -79,7 +79,7 @@ const STATUS_MAP: Record<number, InvoiceStatus> = {
   5: 'Defaulted',
 };
 
-const DEFAULT_FALLBACK_BUYER = '0x0000000000000000000000000000000000000000' as Address;
+const DEFAULT_FALLBACK_BUYER = '0xa7dD35650A4B50c502Ec90701801b407A1B2D16d' as Address;
 
 function formatContractError(error: unknown): { message: string; code: string } {
   const raw =
@@ -175,7 +175,7 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
   const { address, isConnected, chainId } = useAccount();
   const isCorrectChain = chainId === monadTestnet.id;
 
-  const [buyerAddressInput, setBuyerAddressInput] = useState<string>('');
+  const [buyerAddressInput, setBuyerAddressInput] = useState<string>(DEFAULT_FALLBACK_BUYER);
   const [gracePeriodSec, setGracePeriodSec] = useState<number>(30);
   const [walletUsdcBalance, setWalletUsdcBalance] = useState<number>(0);
   const [walletAllowance, setWalletAllowance] = useState<bigint>(0n);
@@ -207,12 +207,6 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
   const defaultMut = useReportDefault(contracts);
   const approveMut = useApprove(contracts);
   const faucetMut = useFaucet(contracts);
-
-  useEffect(() => {
-    if (address && !buyerAddressInput) {
-      setBuyerAddressInput(address);
-    }
-  }, [address, buyerAddressInput]);
 
   const pushTelemetry = useCallback((entry: Omit<TxTelemetry, 'id' | 'timestamp'>) => {
     const item: TxTelemetry = {

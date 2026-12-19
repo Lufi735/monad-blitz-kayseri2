@@ -43,8 +43,9 @@ function WalletPanel({ contracts }: { contracts: Deployment }) {
   const invoices = useTotalInvoices(contracts);
   const grace = useGracePeriod(contracts);
   const { address, isConnected, chainId } = useAccount();
-  const { connectors, connect, isPending } = useConnect();
+  const { connectors, connect, isPending, error: connectError } = useConnect();
   const { switchChain, isPending: isSwitching } = useSwitchChain();
+  const [walletNotice, setWalletNotice] = useState<string | null>(null);
   const injectedConnector = connectors[0];
 
   return (
@@ -81,6 +82,11 @@ function WalletPanel({ contracts }: { contracts: Deployment }) {
               'Canlı Testnet moduna geçip cüzdan bağlayarak gerçek Monad Testnet işlemleri gönderebilirsiniz.'
             )}
           </p>
+          {!isConnected && (walletNotice || connectError?.message) && (
+            <p className="text-xs font-medium text-amber-300" role="alert">
+              {walletNotice ?? connectError?.message}
+            </p>
+          )}
         </div>
 
         {isConnected ? (
@@ -100,8 +106,20 @@ function WalletPanel({ contracts }: { contracts: Deployment }) {
         ) : (
           <Button
             size="sm"
-            disabled={isPending || !injectedConnector}
-            onClick={() => injectedConnector && connect({ connector: injectedConnector })}
+            disabled={isPending}
+            onClick={() => {
+              const hasProvider =
+                typeof window !== 'undefined' &&
+                Boolean((window as { ethereum?: unknown }).ethereum);
+              if (!hasProvider || !injectedConnector) {
+                setWalletNotice(
+                  'Tarayıcıda EVM cüzdan eklentisi (MetaMask / Rabby / Phantom) bulunamadı.',
+                );
+                return;
+              }
+              setWalletNotice(null);
+              connect({ connector: injectedConnector });
+            }}
           >
             {isPending ? 'Bağlanıyor…' : 'Cüzdanı Bağla'}
           </Button>
@@ -276,11 +294,12 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
   const roleCounts = useMemo(() => {
     if (!activeState) return undefined;
     return {
-      supplier: activeState.invoices.filter((i) =>
-        isLiveMode
-          ? i.supplier.toLowerCase() === activeAddressForRole.toLowerCase()
-          : i.supplier === activeActor?.address,
-      ).length,
+      supplier:
+        isLiveMode && live.connectedAddress
+          ? activeState.invoices.filter(
+              (i) => i.supplier.toLowerCase() === live.connectedAddress!.toLowerCase(),
+            ).length
+          : activeState.invoices.length,
       buyer: activeState.invoices.filter(
         (i) =>
           i.buyer.toLowerCase() === activeState.buyer.address.toLowerCase() &&
@@ -370,7 +389,7 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
                 <button
                   type="button"
                   onClick={() => setMode('demo')}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                     !isLiveMode ? 'bg-amber-400/20 text-amber-100' : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -382,7 +401,7 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
                     setMode('live');
                     setShowWallet(true);
                   }}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                     isLiveMode
                       ? 'bg-emerald-500/25 text-emerald-100'
                       : 'text-slate-400 hover:text-white'

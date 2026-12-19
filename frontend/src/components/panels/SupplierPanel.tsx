@@ -121,11 +121,14 @@ export function SupplierPanel({
     if (active) setSupplierAddress(active.address);
   }, [activeActorAddress, state.actors]);
 
+  const defaultBuyerAddress = buyers[0]?.address ?? '';
   useEffect(() => {
-    if (buyers[0] && (!buyerAddress || !buyers.some((b) => b.address === buyerAddress))) {
-      setBuyerAddress(buyers[0].address);
+    if (isLiveMode) {
+      setBuyerAddress(defaultBuyerAddress);
+    } else if (defaultBuyerAddress) {
+      setBuyerAddress(defaultBuyerAddress);
     }
-  }, [isLiveMode, buyers, buyerAddress]);
+  }, [isLiveMode, defaultBuyerAddress]);
 
   const amountUsdc = Number(amountInput.replace(',', '.'));
   const dueDateUnix = Math.floor(new Date(dueLocal).getTime() / 1000);
