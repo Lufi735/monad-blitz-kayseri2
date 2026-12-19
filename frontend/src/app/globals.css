@@ -3,7 +3,7 @@
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-hero: var(--font-unbounded), var(--font-jakarta), sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-obsidian: #04060d;
   --color-cobalt-950: #03195b;
@@ -17,6 +17,8 @@
 
 :root {
   color-scheme: dark;
+  --font-jakarta: 'Plus Jakarta Sans';
+  --font-unbounded: 'Unbounded';
   --bg-obsidian: #04060d;
   --cobalt-950: #03195b;
   --cobalt-800: #0b2cb1;

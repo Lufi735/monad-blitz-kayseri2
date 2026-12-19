@@ -69,6 +69,7 @@ export interface TxTelemetry {
   status: 'Finalized' | 'Reverted';
   finalityMs: number;
   txHash: string;
+  explorerUrl?: string;
   summary: string;
   timestamp: number;
   detail?: string;

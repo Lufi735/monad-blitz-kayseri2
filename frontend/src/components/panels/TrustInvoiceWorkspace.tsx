@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Deployment } from '@/lib/contracts';
 import { useGracePeriod, useTotalInvoices } from '@/hooks/panels';
-import { ExternalLink, RotateCcw, Wallet } from 'lucide-react';
+import { ExternalLink, Radio, RefreshCw, RotateCcw, Wallet } from 'lucide-react';
 import { useAccount, useConnect, useSwitchChain } from 'wagmi';
 import { monadTestnet } from 'viem/chains';
 import { AppShell } from '../layout';
@@ -27,6 +27,7 @@ import { DEPLOYED_CONTRACTS, MONAD_DEPLOYMENT } from './deploymentInfo';
 import { SupplierPanel } from './SupplierPanel';
 import { BuyerDaoPanel } from './BuyerDaoPanel';
 import { FinancierPanel } from './FinancierPanel';
+import { useLiveProtocol } from './useLiveProtocol';
 import type { ActionResult, RoleTab, TrustInvoiceState } from './types';
 
 const DEMO_STEPS = [
@@ -72,10 +73,14 @@ function WalletPanel({ contracts }: { contracts: Deployment }) {
             >
               Yenile
             </button>
-            {isConnected && (
-              <span className="font-mono text-[11px] text-slate-200">{address}</span>
-            )}
           </div>
+          <p className="text-xs text-slate-200">
+            {isConnected ? (
+              <span className="font-mono text-[11px]">{address}</span>
+            ) : (
+              'Canlı Testnet moduna geçip cüzdan bağlayarak gerçek Monad Testnet işlemleri gönderebilirsiniz.'
+            )}
+          </p>
         </div>
 
         {isConnected ? (
@@ -108,6 +113,7 @@ function WalletPanel({ contracts }: { contracts: Deployment }) {
 
 export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) {
   const [mounted, setMounted] = useState(false);
+  const [mode, setMode] = useState<'demo' | 'live'>('demo');
   const [demoState, setDemoState] = useState<TrustInvoiceState | null>(null);
   const [nowSec, setNowSec] = useState(0);
   const [roleTab, setRoleTab] = useState<RoleTab>('supplier');
@@ -115,6 +121,8 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [showWallet, setShowWallet] = useState(false);
   const [dismissedToastIds, setDismissedToastIds] = useState<Record<string, boolean>>({});
+  const live = useLiveProtocol(contracts, mode === 'live');
+  const isLiveMode = mode === 'live';
 
   useEffect(() => {
     const initialNow = Math.floor(Date.now() / 1000);
@@ -239,54 +247,71 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
   const handleRoleChange = useCallback(
     (nextRole: RoleTab) => {
       setRoleTab(nextRole);
+      if (isLiveMode) return;
       const actorForRole = demoState?.actors.find((a) => a.role === nextRole);
       if (actorForRole) setActiveActorId(actorForRole.id);
     },
-    [demoState],
+    [demoState, isLiveMode],
   );
 
+  const activeState = isLiveMode ? live.liveState : demoState;
+  const activeAddressForRole = isLiveMode
+    ? live.connectedAddress ?? live.liveState.actors[0]?.address ?? ''
+    : activeActor?.address ?? '';
+
   const completedSteps = useMemo(() => {
-    const telemetry = demoState?.telemetry ?? [];
+    const telemetry = activeState?.telemetry ?? [];
     const hasFinalized = (action: string) =>
       telemetry.some((t) => t.action === action && t.status === 'Finalized');
     return [
       telemetry.some((t) => t.action === 'mintInvoice'),
       hasFinalized('verifyInvoice'),
-      hasFinalized('startAuction') || hasFinalized('placeBid'),
+      hasFinalized('startAuction') || hasFinalized('listInvoice') || hasFinalized('placeBid'),
       hasFinalized('finalizeAuction'),
       hasFinalized('settleInvoice'),
       hasFinalized('reportDefault'),
     ];
-  }, [demoState]);
+  }, [activeState]);
 
   const roleCounts = useMemo(() => {
-    if (!demoState) return undefined;
+    if (!activeState) return undefined;
     return {
-      supplier: demoState.invoices.filter((i) => i.supplier === activeActor?.address).length,
-      buyer: demoState.invoices.filter(
-        (i) => i.buyer === demoState.buyer.address && i.status === 'Pending',
+      supplier: activeState.invoices.filter((i) =>
+        isLiveMode
+          ? i.supplier.toLowerCase() === activeAddressForRole.toLowerCase()
+          : i.supplier === activeActor?.address,
       ).length,
-      financier: demoState.auctions.filter((a) => a.status === 'Open').length,
+      buyer: activeState.invoices.filter(
+        (i) =>
+          i.buyer.toLowerCase() === activeState.buyer.address.toLowerCase() &&
+          i.status === 'Pending',
+      ).length,
+      financier: activeState.auctions.filter((a) => a.status === 'Open').length,
     };
-  }, [demoState, activeActor]);
+  }, [activeState, activeActor, activeAddressForRole, isLiveMode]);
 
   const toastItems: TxToastItem[] = useMemo(() => {
-    if (!demoState) return [];
-    return demoState.telemetry
+    if (!activeState) return [];
+    return activeState.telemetry
       .filter((tx) => !dismissedToastIds[tx.id])
       .slice(0, 3)
       .map((tx) => ({
         id: tx.id,
         status: tx.status === 'Finalized' ? 'confirmed' : 'error',
-        title:
-          tx.status === 'Finalized'
+        title: isLiveMode
+          ? tx.status === 'Finalized'
+            ? `${tx.action} · On-chain`
+            : `${tx.action} Reddedildi · On-chain`
+          : tx.status === 'Finalized'
             ? `${tx.action} · Simülasyon`
             : `${tx.action} Reddedildi · Simülasyon`,
         message: tx.summary,
         latencyMs: tx.finalityMs,
+        txHash: isLiveMode && tx.txHash ? tx.txHash : undefined,
+        explorerUrl: isLiveMode ? tx.explorerUrl : undefined,
         actionTag: tx.action,
       }));
-  }, [demoState, dismissedToastIds]);
+  }, [activeState, dismissedToastIds, isLiveMode]);
 
   const currentStepIndex = completedSteps.findIndex((done) => !done);
   const completedCount = completedSteps.filter(Boolean).length;
@@ -295,7 +320,7 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
     [demoState, roleTab],
   );
 
-  if (!mounted || !demoState || !activeActor) {
+  if (!mounted || !demoState || !activeActor || !activeState) {
     return (
       <main className="aurora-bg flex min-h-screen items-center justify-center bg-[#04060d] text-sm font-semibold text-slate-300">
         TrustInvoice yükleniyor…
@@ -303,7 +328,7 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
     );
   }
 
-  const busy = busyAction !== null;
+  const busy = isLiveMode ? live.busyAction !== null : busyAction !== null;
 
   return (
     <>
@@ -311,11 +336,62 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
         activeRole={roleTab}
         onRoleChange={handleRoleChange}
         roleCounts={roleCounts}
+        showFaucetBar={isLiveMode}
+        faucetBarProps={{
+          activeWalletLabel: live.isConnected ? 'Monad Testnet Cüzdanı' : 'Cüzdan Bağlı Değil',
+          activeWalletAddress: live.connectedAddress,
+          usdcBalanceLabel: live.isConnected ? formatUsdc(live.walletUsdcBalance) : undefined,
+          contractAddress: contracts.FactoringMarket.address,
+          explorerBaseUrl: MONAD_DEPLOYMENT.explorerUrl,
+          onMintMockUsdc:
+            live.isConnected && live.isCorrectChain ? () => void live.claimFaucet(10000) : undefined,
+          mintingUsdc: live.busyAction === 'faucet',
+          extraSlot: (
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={live.isRefreshing}
+              onClick={() => void live.refresh()}
+              leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+              className="border border-white/10"
+            >
+              Yenile
+            </Button>
+          ),
+        }}
         navbarProps={{
           chainId: MONAD_DEPLOYMENT.chainId,
           simulationMode: false,
+          explorerContractUrl: `${MONAD_DEPLOYMENT.explorerUrl}/address/${contracts.FactoringMarket.address}`,
+          isConnectedToMonad: !isLiveMode || (live.isConnected && live.isCorrectChain),
           actionsSlot: (
             <div className="flex items-center gap-2">
+              <div className="inline-flex rounded-lg border border-white/12 bg-black/40 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setMode('demo')}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                    !isLiveMode ? 'bg-amber-400/20 text-amber-100' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Simülasyon
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('live');
+                    setShowWallet(true);
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                    isLiveMode
+                      ? 'bg-emerald-500/25 text-emerald-100'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Radio className="h-3 w-3" />
+                  Canlı Testnet
+                </button>
+              </div>
               <Button
                 variant={showWallet ? 'primary' : 'secondary'}
                 size="sm"
@@ -324,15 +400,17 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
               >
                 Cüzdan
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleReset}
-                leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-                className="border border-white/10 hover:border-red-400/50"
-              >
-                Sıfırla
-              </Button>
+              {!isLiveMode && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleReset}
+                  leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                  className="border border-white/10 hover:border-red-400/50"
+                >
+                  Sıfırla
+                </Button>
+              )}
             </div>
           ),
         }}
@@ -377,103 +455,138 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
         <div className="space-y-4">
           {showWallet && <WalletPanel contracts={contracts} />}
 
-          {/* Role-filtered sharper Actor buttons + Clear Stage Progress */}
-          <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-            <div className="flex flex-wrap items-center gap-2">
-              {visibleActors.map((actor) => {
-                const selected = actor.id === activeActor.id;
-                return (
-                  <button
-                    key={actor.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveActorId(actor.id);
-                      setRoleTab(actor.role);
-                    }}
-                    className={`inline-flex items-center gap-2.5 rounded-lg px-3.5 py-2 text-xs transition-all ${
-                      selected
-                        ? 'cobalt-pill font-bold text-white'
-                        : 'border border-white/15 bg-white/[0.04] text-slate-300 hover:border-[#3781fc]/55 hover:bg-white/[0.08] hover:text-white'
-                    }`}
-                  >
-                    <span>{actor.label}</span>
-                    <span
-                      className={`font-mono text-[11px] tabular-nums ${
-                        selected ? 'text-[#cbe9fd]' : 'text-slate-400'
+          {/* Mode-specific top control strip */}
+          {isLiveMode ? (
+            <GlassCard variant="cobalt" className="space-y-3 p-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <label className="min-w-[260px] flex-1">
+                  <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#cbe9fd]">
+                    İncelenen Alıcı DAO Adresi (ReputationRegistry)
+                  </span>
+                  <input
+                    value={live.buyerAddressInput}
+                    onChange={(e) => live.setBuyerAddressInput(e.target.value)}
+                    placeholder="0x... (seed edilmiş DAO adresi)"
+                    className="w-full rounded-xl border border-[#cbe9fd]/20 bg-[#060a18]/85 px-3.5 py-2 font-mono text-xs text-white outline-none focus:border-[#3781fc]"
+                  />
+                </label>
+                <div className="text-right text-xs text-slate-300">
+                  <p className="font-mono text-[11px] text-[#cbe9fd]">
+                    Canlı durum · {live.liveState.invoices.length} fatura ·{' '}
+                    {live.liveState.auctions.length} açık artırma
+                  </p>
+                  {live.lastError && (
+                    <p className="mt-1 text-[11px] font-semibold text-red-300">{live.lastError}</p>
+                  )}
+                </div>
+              </div>
+              {!live.isConnected && (
+                <p className="text-xs font-semibold text-amber-200">
+                  Zincire işlem göndermek için sağ üstten Cüzdan&apos;ı Monad Testnet (#
+                  {MONAD_DEPLOYMENT.chainId}) ağına bağlayın.
+                </p>
+              )}
+            </GlassCard>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+              <div className="flex flex-wrap items-center gap-2">
+                {visibleActors.map((actor) => {
+                  const selected = actor.id === activeActor.id;
+                  return (
+                    <button
+                      key={actor.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveActorId(actor.id);
+                        setRoleTab(actor.role);
+                      }}
+                      className={`inline-flex items-center gap-2.5 rounded-lg px-3.5 py-2 text-xs transition-all ${
+                        selected
+                          ? 'cobalt-pill font-bold text-white'
+                          : 'border border-white/15 bg-white/[0.04] text-slate-300 hover:border-[#3781fc]/55 hover:bg-white/[0.08] hover:text-white'
                       }`}
                     >
-                      {formatUsdc(actor.usdcBalance)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div
-              aria-label="Demo aşama ilerlemesi"
-              className="flex flex-wrap items-center gap-2.5 rounded-lg border border-white/12 bg-black/35 px-3 py-1.5"
-            >
-              <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px] font-bold text-[#cbe9fd]">
-                {completedCount}/6 Tamamlandı
-              </span>
-              <div className="flex items-center gap-1.5">
-                {DEMO_STEPS.map((step, index) => {
-                  const done = completedSteps[index] ?? false;
-                  const current = index === currentStepIndex;
-                  return (
-                    <span
-                      key={step}
-                      title={`${step} (${done ? 'Tamamlandı' : current ? 'Sıradaki' : 'Bekliyor'})`}
-                      className={`h-2 w-2 rounded-full transition-all ${
-                        done
-                          ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]'
-                          : current
-                            ? 'bg-[#3781fc] shadow-[0_0_10px_rgba(55,129,252,0.9)] pulse-dot'
-                            : 'bg-white/20'
-                      }`}
-                    />
+                      <span>{actor.label}</span>
+                      <span
+                        className={`font-mono text-[11px] tabular-nums ${
+                          selected ? 'text-[#cbe9fd]' : 'text-slate-400'
+                        }`}
+                      >
+                        {formatUsdc(actor.usdcBalance)}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
-              <span className="text-xs font-semibold text-white">
-                {currentStepIndex === -1
-                  ? 'Tüm aşamalar tamamlandı ✓'
-                  : DEMO_STEPS[currentStepIndex]}
-              </span>
+
+              <div
+                aria-label="Demo aşama ilerlemesi"
+                className="flex flex-wrap items-center gap-2.5 rounded-lg border border-white/12 bg-black/35 px-3 py-1.5"
+              >
+                <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px] font-bold text-[#cbe9fd]">
+                  {completedCount}/6 Tamamlandı
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {DEMO_STEPS.map((step, index) => {
+                    const done = completedSteps[index] ?? false;
+                    const current = index === currentStepIndex;
+                    return (
+                      <span
+                        key={step}
+                        title={`${step} (${done ? 'Tamamlandı' : current ? 'Sıradaki' : 'Bekliyor'})`}
+                        className={`h-2 w-2 rounded-full transition-all ${
+                          done
+                            ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]'
+                            : current
+                              ? 'bg-[#3781fc] shadow-[0_0_10px_rgba(55,129,252,0.9)] pulse-dot'
+                              : 'bg-white/20'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+                <span className="text-xs font-semibold text-white">
+                  {currentStepIndex === -1
+                    ? 'Tüm aşamalar tamamlandı ✓'
+                    : DEMO_STEPS[currentStepIndex]}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Active Role Panel */}
-          <div key={roleTab} className="panel-enter">
+          <div key={`${mode}-${roleTab}`} className="panel-enter">
             {roleTab === 'supplier' && (
               <SupplierPanel
                 contracts={contracts}
-                state={demoState}
+                state={activeState}
                 nowSec={nowSec}
-                activeActorAddress={activeActor.address}
+                activeActorAddress={activeAddressForRole}
                 busy={busy}
-                onMint={handleMint}
-                onStartAuction={handleStartAuction}
-                onFinalizeAuction={handleFinalizeAuction}
+                isLiveMode={isLiveMode}
+                onMint={isLiveMode ? live.mintInvoice : handleMint}
+                onStartAuction={isLiveMode ? (id) => live.startAuction(id) : handleStartAuction}
+                onFinalizeAuction={isLiveMode ? live.finalizeAuction : handleFinalizeAuction}
               />
             )}
             {roleTab === 'buyer' && (
               <BuyerDaoPanel
-                state={demoState}
+                state={activeState}
                 nowSec={nowSec}
                 busy={busy}
-                onVerify={handleVerify}
-                onSettle={handleSettle}
+                onVerify={isLiveMode ? live.verifyInvoice : handleVerify}
+                onSettle={isLiveMode ? live.settleInvoice : handleSettle}
               />
             )}
             {roleTab === 'financier' && (
               <FinancierPanel
-                state={demoState}
+                state={activeState}
                 nowSec={nowSec}
-                activeActorAddress={activeActor.address}
+                activeActorAddress={activeAddressForRole}
                 busy={busy}
-                onPlaceBid={handlePlaceBid}
-                onReportDefault={handleReportDefault}
+                isLiveMode={isLiveMode}
+                onPlaceBid={isLiveMode ? live.placeBid : handlePlaceBid}
+                onReportDefault={isLiveMode ? live.reportDefault : handleReportDefault}
                 onFastForwardDefault={handleFastForward}
               />
             )}
@@ -483,7 +596,11 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
 
       <TxToastContainer
         toasts={toastItems}
-        onDismiss={(id) => setDismissedToastIds((prev) => ({ ...prev, [id]: true }))}
+        onDismiss={(id) =>
+          isLiveMode
+            ? live.dismissTelemetry(id)
+            : setDismissedToastIds((prev) => ({ ...prev, [id]: true }))
+        }
       />
     </>
   );
