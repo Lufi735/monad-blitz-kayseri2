@@ -1,0 +1,27 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+contracts/.env
+contracts/.env.*
+!contracts/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Foundry build artifacts
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# Frontend / Node
+node_modules/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+.pnpm-store/
+
+# OS / logs
+*.log
+.DS_Store
+Thumbs.db
