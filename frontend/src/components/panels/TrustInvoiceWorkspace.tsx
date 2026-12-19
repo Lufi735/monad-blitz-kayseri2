@@ -25,10 +25,12 @@ import {
   reportDefault,
   resetDemo,
   settleInvoice,
+  shortHash,
   startAuction,
   verifyInvoice,
   type MintInvoiceInput,
 } from './demoStore';
+import { DEPLOYED_CONTRACTS, MONAD_DEPLOYMENT } from './deploymentInfo';
 import { SupplierPanel } from './SupplierPanel';
 import { BuyerDaoPanel } from './BuyerDaoPanel';
 import { FinancierPanel } from './FinancierPanel';
@@ -61,10 +63,10 @@ function WalletPanel() {
         <Wallet className="h-4 w-4 text-[#836EF9]" /> Canlı Cüzdan (Wagmi)
       </p>
       <p className="mb-3 text-xs leading-relaxed text-zinc-400">
-        Monad Testnet (chainId 10143) bağlantısı. Kontratlar{' '}
-        <span className="font-mono text-zinc-300">deployments/monad-testnet.json</span> dosyası
-        yayınlandığında simülasyon canlı hook&apos;lara bağlanacak — o zamana kadar arayüz
-        dürüstçe Simülasyon modunda çalışır.
+        Monad Testnet (chainId {MONAD_DEPLOYMENT.chainId}) bağlantısı. Sözleşmeler{' '}
+        <span className="font-mono text-zinc-300">deployments/monad-testnet.json</span> altında
+        canlıdır; Orkun&apos;un canlı write hook&apos;ları bağlanana kadar işlemler dürüstçe
+        Simülasyon modunda çalışır.
       </p>
       {isConnected ? (
         <div className="space-y-2 text-xs text-zinc-300">
@@ -274,7 +276,7 @@ export function TrustInvoiceWorkspace() {
           </span>
 
           <span className="rounded-full border border-amber-400/50 bg-amber-400/10 px-3 py-1.5 text-[11px] font-semibold text-amber-200">
-            Simülasyon (Kontrat Bekleniyor)
+            Simülasyon Önizleme · Kontratlar Testnet&apos;te Canlı
           </span>
 
           <nav className="ml-auto flex items-center gap-1.5" aria-label="Rol seçimi">
@@ -430,15 +432,41 @@ export function TrustInvoiceWorkspace() {
           )}
         </div>
 
+        {/* Live Monad Testnet deployed contracts (Gate 2 proof) */}
+        {DEPLOYED_CONTRACTS.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.04] px-4 py-2.5 text-[11px]">
+            <span className="font-semibold uppercase tracking-wide text-emerald-300">
+              Monad Testnet Canlı Kontratlar
+            </span>
+            {DEPLOYED_CONTRACTS.map((contract) => (
+              <a
+                key={contract.name}
+                href={contract.explorerUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-black/30 px-2.5 py-1 font-mono text-zinc-200 transition hover:border-emerald-400/50 hover:text-white"
+              >
+                <span className="text-zinc-400">{contract.name}:</span>
+                <span>{shortHash(contract.address)}</span>
+                <ExternalLink className="h-3 w-3 text-emerald-300" />
+              </a>
+            ))}
+          </div>
+        )}
+
         {/* Honest footer (Gate 3) */}
         <footer className="mt-6 rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 text-[11px] leading-relaxed text-zinc-500">
           <span className="font-semibold text-zinc-300">Dürüst kapsam (Gate 3):</span> Snapshot TWAB,
           MVP&apos;de yönetici/oracle tarafından beslenen bir girdidir; otomatik Safe/ZK TWAB kanıtı
-          V2 kapsamındadır. Testnet demosunda <span className="font-mono text-zinc-300">gracePeriod = 30s</span>;
-          mainnet değeri <span className="font-mono text-zinc-300">7 days</span> olarak ayarlanacaktır.
-          Arayüz şu an kontrat dağıtımı bekleyen simülasyon modundadır — adresler{' '}
-          <span className="font-mono text-zinc-300">deployments/monad-testnet.json</span> üzerinden
-          bağlanacaktır.
+          V2 kapsamındadır. Testnet demosunda{' '}
+          <span className="font-mono text-zinc-300">
+            gracePeriod = {MONAD_DEPLOYMENT.gracePeriodSeconds}s
+          </span>
+          ; mainnet değeri <span className="font-mono text-zinc-300">7 days</span> olarak
+          ayarlanacaktır. 4 sözleşme Monad Testnet&apos;te canlıdır (
+          <span className="font-mono text-zinc-300">deployments/monad-testnet.json</span>); bu
+          arayüz Orkun&apos;un canlı Wagmi/Viem hook&apos;ları bağlanana kadar simülasyon
+          durumuyla çalışır.
         </footer>
       </div>
 

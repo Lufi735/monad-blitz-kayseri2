@@ -138,8 +138,8 @@ export function BuyerDaoPanel({ state, nowSec, busy, onVerify, onSettle }: Buyer
             <span className="font-semibold">Wash Factoring Koruması:</span> aynı tedarikçiyle tekrar
             yapılan ödemeler <span className="font-mono">settledCount</span>&apos;u artırır ancak{' '}
             <span className="font-mono">uniqueSuppliers</span>&apos;u artırmaz. Tier yükselmesi için
-            gerçekten yeni tedarikçilerle sağlıklı ödeme geçmişi gerekir (Tier 2: ≥2 ödeme + ≥2 unique ·
-            Tier 3: ≥5 ödeme + ≥3 unique).
+            gerçekten yeni tedarikçilerle sağlıklı ödeme geçmişi gerekir (Tier 2: ≥1 ödeme + ≥1 unique ·
+            Tier 3: ≥3 ödeme + ≥2 unique).
           </p>
         </div>
       </div>
