@@ -1,6 +1,7 @@
 'use client';
 
-import { Ban, CheckCircle2, Landmark, ShieldAlert, Wallet } from 'lucide-react';
+import { Ban, CheckCircle2, ShieldAlert, Wallet } from 'lucide-react';
+import { Button, BuyerReputationCard, GlassCard } from '../ui';
 import {
   actorLabel,
   formatCountdown,
@@ -22,8 +23,6 @@ export function BuyerDaoPanel({ state, nowSec, busy, onVerify, onSettle }: Buyer
   const buyer = state.buyer;
   const tier = getCreditTierInfo(buyer);
   const limitUsdc = tier.limitUsdc;
-  const remainingUsdc = Math.max(0, limitUsdc - buyer.creditUsedUsdc);
-  const usedRatio = limitUsdc > 0 ? Math.min(1, buyer.creditUsedUsdc / limitUsdc) : 1;
 
   const pendingInvoices = state.invoices.filter(
     (i) => i.buyer === buyer.address && i.status === 'Pending',
@@ -37,123 +36,43 @@ export function BuyerDaoPanel({ state, nowSec, busy, onVerify, onSettle }: Buyer
   }
 
   return (
-    <section className="space-y-5">
-      {/* Treasury & credit hero */}
-      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <Landmark className="h-5 w-5 text-[#836EF9]" />
-              <h2 className="text-base font-semibold text-zinc-50">
-                {buyer.name} — Treasury &amp; Kredi İtibarı
-              </h2>
-            </div>
-            <p className="mt-1 text-xs text-zinc-400">
-              snapshot TWAB girdisi, ReputationRegistry kredi limitini belirler.
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="font-mono text-2xl font-semibold tabular-nums text-zinc-50">
-              {formatUsdc(buyer.snapshotTwabUsdc)}
-            </p>
-            <p className="mt-0.5">
-              <span className="rounded-full border border-[#836EF9]/50 bg-[#836EF9]/15 px-2 py-0.5 text-[11px] font-semibold text-[#C4B8FF]">
-                Snapshot TWAB (MVP)
-              </span>
-            </p>
-          </div>
-        </div>
+    <section className="space-y-4">
+      <BuyerReputationCard
+        name={buyer.name}
+        address={buyer.address}
+        snapshotTwabUsdc={buyer.snapshotTwabUsdc}
+        creditLimitUsdc={limitUsdc}
+        creditUsedUsdc={buyer.creditUsedUsdc}
+        tier={tier.tier}
+        ratePercent={tier.ratePercent}
+        settledCount={buyer.settledCount}
+        uniqueSuppliers={buyer.uniqueSuppliers}
+        isBlacklisted={buyer.blacklisted}
+      />
 
-        {buyer.blacklisted && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-red-500/60 bg-red-950/60 px-4 py-3">
-            <Ban className="h-5 w-5 shrink-0 text-red-400" />
-            <p className="text-sm font-bold tracking-wide text-red-300">
-              KARA LİSTEDE — Limit: $0
-            </p>
-            <p className="text-xs text-red-200/80">
-              Temerrüt sonrası yeni fatura onaylanamaz / fonlanamaz.
-            </p>
-          </div>
-        )}
+      <GlassCard variant="violet" className="px-4 py-3">
+        <p className="flex flex-wrap items-center gap-2 text-xs text-slate-200">
+          <ShieldAlert className="h-4 w-4 shrink-0 text-amber-300" />
+          <strong className="font-bold text-white">Wash Factoring Koruması:</strong>
+          <span>Tier 2 (≥2 ödeme, ≥2 tedarikçi) · Tier 3 (≥5 ödeme, ≥3 tedarikçi)</span>
+        </p>
+      </GlassCard>
 
-        <div className="mt-5 grid gap-4 md:grid-cols-4">
-          <div className="rounded-xl border border-white/10 bg-black/30 p-3.5">
-            <p className="text-[11px] uppercase tracking-wide text-zinc-500">Aktif Limit</p>
-            <p className="mt-1 font-mono text-lg tabular-nums text-zinc-50">{formatUsdc(limitUsdc)}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {[1, 2, 3].map((t) => (
-                <span
-                  key={t}
-                  className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-                    tier.tier === t
-                      ? 'border-[#836EF9] bg-[#836EF9]/20 text-white'
-                      : 'border-white/10 text-zinc-500'
-                  }`}
-                >
-                  Tier {t}: %{[2, 8, 20][t - 1]}
-                </span>
-              ))}
-              {buyer.blacklisted && (
-                <span className="rounded-full border border-red-500/60 bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-300">
-                  Kara Liste: %0
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-white/10 bg-black/30 p-3.5 md:col-span-2">
-            <div className="flex items-baseline justify-between">
-              <p className="text-[11px] uppercase tracking-wide text-zinc-500">Kullanılan / Kalan Limit</p>
-              <p className="font-mono text-xs tabular-nums text-zinc-300">
-                {formatUsdc(buyer.creditUsedUsdc)} / {formatUsdc(remainingUsdc)} kalan
-              </p>
-            </div>
-            <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-white/10">
-              <div
-                className={`h-full rounded-full ${buyer.blacklisted ? 'bg-red-500' : 'bg-[#836EF9]'}`}
-                style={{ width: `${Math.round(usedRatio * 100)}%` }}
-              />
-            </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
-              Limit, her fonlamada (listeleme + finalize) iki kez kontrol edilir — eşzamanlı açık
-              artırmalar limiti aşamaz.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-1 lg:grid-cols-2">
-            <div className="rounded-xl border border-white/10 bg-black/30 p-3.5">
-              <p className="text-[11px] uppercase tracking-wide text-zinc-500">Settled Count</p>
-              <p className="mt-1 font-mono text-2xl tabular-nums text-zinc-50">{buyer.settledCount}</p>
-            </div>
-            <div className="rounded-xl border border-white/10 bg-black/30 p-3.5">
-              <p className="text-[11px] uppercase tracking-wide text-zinc-500">Unique Suppliers</p>
-              <p className="mt-1 font-mono text-2xl tabular-nums text-zinc-50">{buyer.uniqueSuppliers}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-400/[0.07] p-3.5">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-          <p className="text-xs leading-relaxed text-amber-100/90">
-            <span className="font-semibold">Wash Factoring Koruması:</span> aynı tedarikçiyle tekrar
-            yapılan ödemeler <span className="font-mono">settledCount</span>&apos;u artırır ancak{' '}
-            <span className="font-mono">uniqueSuppliers</span>&apos;u artırmaz. Tier yükselmesi için
-            gerçekten yeni tedarikçilerle sağlıklı ödeme geçmişi gerekir (Tier 2: ≥2 ödeme + ≥2 unique ·
-            Tier 3: ≥5 ödeme + ≥3 unique).
-          </p>
-        </div>
-      </div>
-
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2">
         {/* Pending */}
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <h3 className="mb-1 text-sm font-semibold text-zinc-50">Bekleyen Faturalar</h3>
-          <p className="mb-4 text-xs text-zinc-400">
-            Onay, faturayı Verified yapar ve açık artırmanın önünü açar.
-          </p>
+        <GlassCard>
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="heading-display text-xl font-extrabold text-white">
+              Bekleyen Faturalar
+            </h3>
+            <span className="font-mono text-xs font-bold text-[#cbe9fd]">
+              {pendingInvoices.length} adet
+            </span>
+          </div>
+
           {pendingInvoices.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-white/10 p-5 text-center text-sm text-zinc-500">
-              Onay bekleyen fatura yok. Tedarikçi panelinden yeni fatura bas.
+            <p className="rounded-xl border border-dashed border-white/15 bg-black/25 p-5 text-center text-sm text-slate-400">
+              Onay bekleyen fatura yok.
             </p>
           ) : (
             <div className="space-y-3">
@@ -162,27 +81,27 @@ export function BuyerDaoPanel({ state, nowSec, busy, onVerify, onSettle }: Buyer
                 return (
                   <article
                     key={invoice.id}
-                    className="rounded-xl border border-white/10 bg-black/30 p-4"
+                    className="rounded-xl border border-[#cbe9fd]/15 bg-black/35 p-4"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="font-mono text-sm text-zinc-100">
+                        <p className="font-mono text-sm font-bold text-white">
                           #{invoice.tokenId} · {invoice.invoiceNumber}
                         </p>
-                        <p className="mt-0.5 text-xs text-zinc-400">
-                          {actorLabel(state, invoice.supplier)} · vade {formatDateTime(invoice.dueDate)}
+                        <p className="mt-0.5 text-xs text-slate-300">
+                          {actorLabel(state, invoice.supplier)} · {formatDateTime(invoice.dueDate)}
                         </p>
                       </div>
-                      <p className="font-mono text-base tabular-nums text-zinc-50">
+                      <p className="font-mono text-base font-bold tabular-nums text-[#cbe9fd]">
                         {formatUsdc(invoice.amountUsdc)}
                       </p>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                           withinLimit
-                            ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300'
-                            : 'border-red-400/50 bg-red-400/10 text-red-300'
+                            ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200'
+                            : 'border-red-400/50 bg-red-500/15 text-red-200'
                         }`}
                       >
                         {withinLimit ? (
@@ -195,30 +114,35 @@ export function BuyerDaoPanel({ state, nowSec, busy, onVerify, onSettle }: Buyer
                           </>
                         )}
                       </span>
-                      <button
-                        type="button"
+                      <Button
+                        variant="primary"
+                        size="sm"
                         disabled={busy}
                         onClick={() => void onVerify(invoice.id)}
-                        className="rounded-md bg-[#836EF9] px-3 py-2 text-xs font-semibold text-white hover:bg-[#7a63f0] disabled:opacity-40"
                       >
-                        Faturayı Onayla (Verified)
-                      </button>
+                        Onayla (Verified)
+                      </Button>
                     </div>
                   </article>
                 );
               })}
             </div>
           )}
-        </div>
+        </GlassCard>
 
         {/* Financed */}
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <h3 className="mb-1 text-sm font-semibold text-zinc-50">Finanse Edilmiş Faturalar</h3>
-          <p className="mb-4 text-xs text-zinc-400">
-            Vade ödemesi doğrudan güncel NFT sahibine (finansöre) gider — ara yok, bekleme yok.
-          </p>
+        <GlassCard>
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="heading-display text-xl font-extrabold text-white">
+              Finanse Edilmiş Faturalar
+            </h3>
+            <span className="font-mono text-xs font-bold text-[#cbe9fd]">
+              {financedInvoices.length} adet
+            </span>
+          </div>
+
           {financedInvoices.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-white/10 p-5 text-center text-sm text-zinc-500">
+            <p className="rounded-xl border border-dashed border-white/15 bg-black/25 p-5 text-center text-sm text-slate-400">
               Finanse edilmiş fatura yok.
             </p>
           ) : (
@@ -229,53 +153,40 @@ export function BuyerDaoPanel({ state, nowSec, busy, onVerify, onSettle }: Buyer
                 return (
                   <article
                     key={invoice.id}
-                    className="rounded-xl border border-white/10 bg-black/30 p-4"
+                    className="rounded-xl border border-[#cbe9fd]/15 bg-black/35 p-4"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="font-mono text-sm text-zinc-100">
+                        <p className="font-mono text-sm font-bold text-white">
                           #{invoice.tokenId} · {invoice.invoiceNumber}
                         </p>
-                        <p className="mt-0.5 text-xs text-zinc-400">
-                          {actorLabel(state, invoice.supplier)}
+                        <p className="mt-0.5 text-xs text-slate-300">
+                          NFT Sahibi: {actorLabel(state, invoice.nftOwner)} ·{' '}
+                          {secondsToDue > 0
+                            ? `${formatCountdown(secondsToDue)} kaldı`
+                            : `${formatCountdown(secondsToDefault)} grace`}
                         </p>
                       </div>
-                      <p className="font-mono text-base tabular-nums text-zinc-50">
+                      <p className="font-mono text-base font-bold tabular-nums text-[#cbe9fd]">
                         {formatUsdc(invoice.amountUsdc)}
                       </p>
                     </div>
-                    <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-lg bg-white/[0.04] px-2.5 py-2">
-                        <dt className="text-zinc-500">Ödeme kime gidiyor (NFT sahibi)</dt>
-                        <dd className="mt-0.5 font-medium text-zinc-100">
-                          {actorLabel(state, invoice.nftOwner)}
-                        </dd>
-                      </div>
-                      <div className="rounded-lg bg-white/[0.04] px-2.5 py-2">
-                        <dt className="text-zinc-500">Vade</dt>
-                        <dd className="mt-0.5 font-medium tabular-nums text-zinc-100">
-                          {formatDateTime(invoice.dueDate)}
-                          {secondsToDue > 0
-                            ? ` · ${formatCountdown(secondsToDue)} kaldı`
-                            : ` · ${formatCountdown(secondsToDefault)} içinde grace`}
-                        </dd>
-                      </div>
-                    </dl>
-                    <button
-                      type="button"
+                    <Button
+                      variant="primary"
+                      size="md"
                       disabled={busy}
                       onClick={() => void onSettle(invoice.id)}
-                      className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500/90 px-3 py-2.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+                      leftIcon={<Wallet className="h-4 w-4" />}
+                      className="mt-3 w-full"
                     >
-                      <Wallet className="h-4 w-4" />
-                      Vade Ödemesi Yap (settleInvoice)
-                    </button>
+                      Vade Öde (settleInvoice)
+                    </Button>
                   </article>
                 );
               })}
             </div>
           )}
-        </div>
+        </GlassCard>
       </div>
     </section>
   );

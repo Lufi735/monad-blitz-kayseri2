@@ -1,2 +1,407 @@
-/* Temporary minimal Tailwind v4 entry — İso may replace with full design system */
 @import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-hero: var(--font-unbounded), var(--font-jakarta), sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-obsidian: #04060d;
+  --color-cobalt-950: #03195b;
+  --color-cobalt-800: #0b2cb1;
+  --color-cobalt-600: #1951fc;
+  --color-cobalt-400: #3781fc;
+  --color-cobalt-100: #cbe9fd;
+  --color-monad-violet: #836ef9;
+  --color-monad-magenta: #c026d3;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-obsidian: #04060d;
+  --cobalt-950: #03195b;
+  --cobalt-800: #0b2cb1;
+  --cobalt-600: #1951fc;
+  --cobalt-400: #3781fc;
+  --cobalt-100: #cbe9fd;
+  --monad-violet: #836ef9;
+  --monad-magenta: #c026d3;
+}
+
+html,
+body {
+  background-color: var(--bg-obsidian);
+  color: #f8fafc;
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (pointer: fine) {
+  .custom-cursor-active,
+  .custom-cursor-active * {
+    cursor: none !important;
+  }
+}
+
+/* Hybrid obsidian + cobalt + subtle Monad violet aurora canvas */
+.aurora-bg {
+  background-color: #04060d;
+  background-image:
+    radial-gradient(62% 48% at 14% 8%, rgba(25, 81, 252, 0.2) 0%, rgba(3, 25, 91, 0.08) 48%, transparent 78%),
+    radial-gradient(48% 42% at 88% 12%, rgba(131, 110, 249, 0.18) 0%, rgba(192, 38, 211, 0.06) 45%, transparent 76%),
+    radial-gradient(55% 45% at 52% 96%, rgba(55, 129, 252, 0.12) 0%, transparent 72%);
+  background-attachment: fixed;
+}
+
+/* Frosted glass surface with subtle cobalt top specular highlight */
+.glass-card {
+  background: linear-gradient(
+    180deg,
+    rgba(11, 18, 44, 0.44) 0%,
+    rgba(6, 10, 26, 0.62) 100%
+  );
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(203, 233, 253, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(203, 233, 253, 0.24),
+    0 20px 50px -20px rgba(0, 0, 0, 0.72);
+}
+
+.glass-card-cobalt {
+  background: linear-gradient(
+    160deg,
+    rgba(25, 81, 252, 0.22) 0%,
+    rgba(11, 44, 177, 0.26) 45%,
+    rgba(3, 25, 91, 0.52) 100%
+  );
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(203, 233, 253, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(203, 233, 253, 0.42),
+    0 20px 50px -18px rgba(25, 81, 252, 0.35);
+}
+
+.glass-card-violet {
+  background: linear-gradient(
+    160deg,
+    rgba(131, 110, 249, 0.2) 0%,
+    rgba(25, 81, 252, 0.14) 50%,
+    rgba(6, 10, 26, 0.62) 100%
+  );
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(131, 110, 249, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(214, 204, 255, 0.35),
+    0 20px 50px -20px rgba(131, 110, 249, 0.28);
+}
+
+/* Inertial 3D tilt + spotlight sheen on hover */
+.glass-tilt-card {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+  --mx: 50%;
+  --my: 50%;
+}
+
+.glass-tilt-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    rgba(203, 233, 253, 0.16),
+    rgba(55, 129, 252, 0.08) 40%,
+    transparent 72%
+  );
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-tilt-card:hover::before {
+  opacity: 1;
+}
+
+.glass-tilt-card:hover {
+  border-color: rgba(203, 233, 253, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(203, 233, 253, 0.42),
+    0 26px 60px -18px rgba(25, 81, 252, 0.38);
+}
+
+/* Glossy cobalt glass pill (primary CTA & active role tab) */
+.cobalt-pill {
+  background: linear-gradient(
+    180deg,
+    #3781fc 0%,
+    #1951fc 52%,
+    #0b2cb1 100%
+  );
+  border: 1px solid rgba(203, 233, 253, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(203, 233, 253, 0.65),
+    inset 0 -1px 0 rgba(3, 25, 91, 0.6),
+    0 10px 28px -6px rgba(25, 81, 252, 0.55);
+  color: #ffffff;
+}
+
+.cobalt-pill:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    #5294ff 0%,
+    #255eff 52%,
+    #0e35cc 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(203, 233, 253, 0.8),
+    0 14px 32px -6px rgba(55, 129, 252, 0.68);
+}
+
+/* High-contrast duplicate invoice rejection banner glow + shock shake */
+@keyframes reject-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  18% {
+    transform: translate3d(-7px, 0, 0);
+  }
+  36% {
+    transform: translate3d(6px, 0, 0);
+  }
+  54% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  72% {
+    transform: translate3d(3px, 0, 0);
+  }
+}
+
+.reject-glow {
+  background: linear-gradient(
+    135deg,
+    rgba(220, 38, 38, 0.26) 0%,
+    rgba(127, 29, 29, 0.36) 55%,
+    rgba(12, 8, 18, 0.9) 100%
+  );
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(254, 202, 202, 0.35),
+    0 18px 48px -12px rgba(239, 68, 68, 0.48);
+  animation: reject-shake 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes pulse-live {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+.pulse-dot {
+  animation: pulse-live 1.8s ease-in-out infinite;
+}
+
+/* First-load blur-to-sharp text materialization */
+@keyframes blur-reveal {
+  0% {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.blur-reveal {
+  animation: blur-reveal 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reveal-d1 {
+  animation-delay: 80ms;
+}
+
+.reveal-d2 {
+  animation-delay: 160ms;
+}
+
+.reveal-d3 {
+  animation-delay: 240ms;
+}
+
+.reveal-d4 {
+  animation-delay: 320ms;
+}
+
+/* Role switch animated panel entrance */
+@keyframes panel-enter {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translate3d(0, 12px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.panel-enter {
+  animation: panel-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Continuously drifting blurred colorful spheres behind glassmorphic cards */
+@keyframes orb-drift-1 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(28vw, 18vh, 0) scale(1.14);
+  }
+  100% {
+    transform: translate3d(10vw, 32vh, 0) scale(0.95);
+  }
+}
+
+@keyframes orb-drift-2 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-26vw, 22vh, 0) scale(1.16);
+  }
+  100% {
+    transform: translate3d(-8vw, -12vh, 0) scale(0.94);
+  }
+}
+
+@keyframes orb-drift-3 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.96);
+  }
+  50% {
+    transform: translate3d(24vw, -22vh, 0) scale(1.15);
+  }
+  100% {
+    transform: translate3d(-18vw, -10vh, 0) scale(1.04);
+  }
+}
+
+@keyframes orb-drift-4 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-22vw, -20vh, 0) scale(0.92);
+  }
+  100% {
+    transform: translate3d(16vw, -6vh, 0) scale(1.12);
+  }
+}
+
+.ambient-orb-1 {
+  animation: orb-drift-1 11s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.ambient-orb-2 {
+  animation: orb-drift-2 14s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.ambient-orb-3 {
+  animation: orb-drift-3 13s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.ambient-orb-4 {
+  animation: orb-drift-4 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blur-reveal,
+  .panel-enter,
+  .hero-display,
+  .ambient-orb-1,
+  .ambient-orb-2,
+  .ambient-orb-3,
+  .ambient-orb-4 {
+    animation: none !important;
+    filter: none !important;
+  }
+  .hero-display {
+    background: none !important;
+    -webkit-text-fill-color: #ffffff !important;
+    color: #ffffff !important;
+  }
+}
+
+/* Bold large white display typography utilities */
+.heading-display {
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+@keyframes hero-font-pulse {
+  0% {
+    font-variation-settings: "wght" 760;
+    letter-spacing: -0.024em;
+  }
+  100% {
+    font-variation-settings: "wght" 900;
+    letter-spacing: -0.004em;
+  }
+}
+
+@keyframes hero-light-sweep {
+  0% {
+    background-position: 120% 50%;
+  }
+  50% {
+    background-position: -20% 50%;
+  }
+  100% {
+    background-position: -20% 50%;
+  }
+}
+
+.hero-display {
+  font-family: var(--font-unbounded), var(--font-jakarta), sans-serif;
+  font-weight: 900;
+  line-height: 1.18;
+  color: transparent;
+  background-image: linear-gradient(
+    112deg,
+    #ffffff 0%,
+    #ffffff 38%,
+    #cbe9fd 48%,
+    #78b6ff 52%,
+    #ffffff 62%,
+    #ffffff 100%
+  );
+  background-size: 240% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation:
+    blur-reveal 720ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both,
+    hero-font-pulse 3.8s ease-in-out 900ms infinite alternate,
+    hero-light-sweep 6.5s ease-in-out 900ms infinite;
+}
