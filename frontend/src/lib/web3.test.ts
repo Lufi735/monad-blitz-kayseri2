@@ -1,3 +1,4 @@
+import { signOnce } from './signing'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createClient, custom, keccak256, serializeTransaction, toHex, zeroAddress } from 'viem'
@@ -79,4 +80,32 @@ test('supplier panel uses the Solidity vector including normalization and USDC d
     '0x5359ea49409a133b30d9a9cc41a3bb4c30c89ba2d21fe6cb2ac83da5dd287ca8')
   assert.equal(computeCanonicalFingerprint({...input, invoiceNumber:'A   B', amountUsdc:0.000001}),
     fingerprint(supplier, input.buyer, 'A B', 1n, 1900000000n))
+})
+
+test('rejections and unclear signing errors never open a second prompt', async () => {
+  const cycle = { cause: {} }
+  cycle.cause = cycle
+  for (const error of [
+    { name: 'MethodNotSupportedRpcError', cause: {code:4001} },
+    { message: 'eth_signTransaction failed' }, cycle
+  ]) {
+    let calls = 0
+    await assert.rejects(signOnce(async () => { throw error }, async () => ++calls, async () => ++calls),
+      reason => reason === error)
+    assert.equal(calls, 0)
+  }
+})
+
+test('submission errors never trigger a wallet retry', async () => {
+  let calls = 0
+  const error = {code:-32601}
+  await assert.rejects(signOnce(async () => tx, async () => { throw error }, async () => ++calls),
+    reason => reason === error)
+  assert.equal(calls, 0)
+})
+
+test('only explicit unsupported signing can select the alternate wallet path', async () => {
+  assert.equal(await signOnce(async () => { throw {cause:{code:4200}} },
+    async () => 'signed', async () => 'alternate'), 'alternate')
+  assert.equal(await signOnce(async () => tx, async () => 'signed', async () => 'alternate'), 'signed')
 })
