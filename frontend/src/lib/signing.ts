@@ -8,8 +8,14 @@ function unsupportedSigningMethod(error: unknown): boolean {
     seen.add(error)
     const { code, name, cause } = error as { code?: unknown; name?: string; cause?: unknown }
     if (Number(code) === 4001 || name === 'UserRejectedRequestError') return false
-    if (code === -32601 || code === 4200 || name === 'MethodNotSupportedRpcError' ||
-        name === 'UnsupportedMethodError') unsupported = true
+    if (
+      code === -32601 ||
+      code === -32602 ||
+      code === 4200 ||
+      name === 'MethodNotSupportedRpcError' ||
+      name === 'UnsupportedMethodError' ||
+      name === 'InvalidParamsRpcError'
+    ) unsupported = true
     error = cause
   }
   return unsupported
