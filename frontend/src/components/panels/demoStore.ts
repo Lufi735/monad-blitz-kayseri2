@@ -1,19 +1,10 @@
-// Orkun: swap action calls to @/hooks & @/lib/fingerprint once ready.
-// Self-contained simulation adapter for the Monad Blitz demo. Actions below
-// mirror the on-chain protocol semantics (canonical fingerprint, tiered
-// credit limit, reverse auction with instant refund, atomic settlement,
-// grace-period default + blacklist) and are meant to be replaced 1:1 by
-// Orkun's real hooks once contracts are deployed.
-
+import { fingerprint, normalizeInvoiceNumber } from '@/lib/fingerprint';
+export { normalizeInvoiceNumber };
 import {
-  encodeAbiParameters,
   getAddress,
   keccak256,
-  parseAbiParameters,
   parseUnits,
-  stringToBytes,
   toHex,
-  type Address,
   type Hash,
 } from 'viem';
 import { MONAD_DEPLOYMENT } from './deploymentInfo';
@@ -29,7 +20,6 @@ import type {
   TxTelemetry,
 } from './types';
 
-export const EXPLORER_TX_BASE = `${MONAD_DEPLOYMENT.explorerUrl}/tx`;
 export const DEMO_GRACE_PERIOD_SEC = MONAD_DEPLOYMENT.gracePeriodSeconds;
 export const MAINNET_GRACE_PERIOD_SEC = 7 * 24 * 60 * 60;
 export const MIN_DISCOUNT_BPS = 10;
@@ -40,9 +30,7 @@ const BUYER = '0x2222222222222222222222222222222222222222' as const;
 const FINANCIER1 = '0x3333333333333333333333333333333333333333' as const;
 const FINANCIER2 = '0x4444444444444444444444444444444444444444' as const;
 
-export function normalizeInvoiceNumber(value: string): string {
-  return value.trim().toUpperCase();
-}
+
 
 export interface CanonicalFingerprintInput {
   supplier: string;
@@ -58,18 +46,7 @@ export interface CanonicalFingerprintInput {
  */
 export function computeCanonicalFingerprint(input: CanonicalFingerprintInput): Hash {
   const amountWei = parseUnits(input.amountUsdc.toString(), 6);
-  const invoiceNumberHash = keccak256(stringToBytes(normalizeInvoiceNumber(input.invoiceNumber)));
-  const encoded = encodeAbiParameters(
-    parseAbiParameters('address, address, bytes32, uint128, uint64'),
-    [
-      getAddress(input.supplier as Address),
-      getAddress(input.buyer as Address),
-      invoiceNumberHash,
-      amountWei,
-      BigInt(Math.floor(input.dueDateUnix)),
-    ],
-  );
-  return keccak256(encoded);
+  return fingerprint(getAddress(input.supplier), getAddress(input.buyer), input.invoiceNumber, amountWei, BigInt(input.dueDateUnix));
 }
 
 /**
@@ -197,7 +174,6 @@ function makeTelemetry(
     txHash: hash,
     summary,
     timestamp: Math.floor(Date.now() / 1000),
-    explorerUrl: `${EXPLORER_TX_BASE}/${hash}`,
     ...(detail ? { detail } : {}),
   };
   state.telemetry = [tx, ...state.telemetry].slice(0, 30);

@@ -408,6 +408,7 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
         <div className="mt-5">
           {roleTab === 'supplier' && (
             <SupplierPanel
+              contracts={contracts}
               state={demoState}
               nowSec={nowSec}
               activeActorAddress={activeActor.address}
@@ -465,7 +466,7 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
         <footer className="mt-6 rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 text-[11px] leading-relaxed text-zinc-500">
           <span className="font-semibold text-zinc-300">Dürüst kapsam (Gate 3):</span> Snapshot TWAB,
           MVP&apos;de yönetici/oracle tarafından beslenen bir girdidir; otomatik Safe/ZK TWAB kanıtı
-          V2 kapsamındadır. Testnet demosunda <span className="font-mono text-zinc-300">gracePeriod = 30s</span>;
+          V2 kapsamındadır. Testnet demosunda <span className="font-mono text-zinc-300">gracePeriod = {MONAD_DEPLOYMENT.gracePeriodSeconds}s</span>;
           mainnet değeri <span className="font-mono text-zinc-300">7 days</span> olarak ayarlanacaktır.
           Rol panelleri simülasyondur. Cüzdan bölümündeki fatura sayısı ve ek süre Monad Testnet üzerinden okunur.
         </footer>
@@ -497,7 +498,7 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
                   ) : (
                     <XCircle className="h-4 w-4" />
                   )}
-                  {tx.status}
+                  Simülasyon · {tx.status}
                   <span className="font-mono font-medium tabular-nums text-zinc-300">
                     ~{tx.finalityMs}ms
                   </span>
@@ -505,15 +506,7 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
                 <span className="font-mono text-[11px] text-zinc-500">{tx.action}</span>
               </div>
               <p className="mt-1.5 text-[12px] leading-relaxed text-zinc-200">{tx.summary}</p>
-              <a
-                href={tx.explorerUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-1.5 inline-flex items-center gap-1 font-mono text-[11px] text-[#B9AEFF] hover:text-white"
-              >
-                Explorer&apos;da Gör
-                <ExternalLink className="h-3 w-3" />
-              </a>
+              <span className="text-[11px] text-zinc-400">Yerel demo · Zincire gönderilmedi</span>
             </div>
           ))}
         </aside>

@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import type { Hex } from 'viem';
+import type { Deployment } from '@/lib/contracts';
+import { useFingerprintUsed } from '@/hooks/panels';
 import {
   AlertTriangle,
   Copy,
@@ -47,7 +50,24 @@ function toLocalInputValue(unixSec: number): string {
   return local.toISOString().slice(0, 16);
 }
 
+function ChainFingerprint({ contracts, digest }: { contracts: Deployment; digest: Hex }) {
+  const check = useFingerprintUsed(contracts, digest);
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
+      <span className={check.data || check.isError ? 'text-amber-300' : 'text-zinc-300'}>
+        Monad Testnet · {check.isFetching ? 'Kontrol ediliyor…' :
+          check.isError ? 'Sorgu başarısız' :
+          check.data === true ? 'Bu parmak izi kayıtlı' :
+          check.data === false ? 'Bu parmak izi kayıtlı değil' : 'Veri bekleniyor'}
+      </span>
+      <button type="button" className="underline" disabled={check.isFetching}
+        onClick={() => void check.refetch()}>Yenile</button>
+    </div>
+  );
+}
+
 export interface SupplierPanelProps {
+  contracts: Deployment;
   state: TrustInvoiceState;
   nowSec: number;
   activeActorAddress: string;
@@ -58,6 +78,7 @@ export interface SupplierPanelProps {
 }
 
 export function SupplierPanel({
+  contracts,
   state,
   nowSec,
   activeActorAddress,
@@ -91,6 +112,7 @@ export function SupplierPanel({
   const dueDateUnix = Math.floor(new Date(dueLocal).getTime() / 1000);
   const normalizedNumber = normalizeInvoiceNumber(invoiceNumber);
 
+  const [checkedHash, setCheckedHash] = useState<Hex>();
   const fingerprint = useMemo(() => {
     if (!supplierAddress || !buyerAddress || !normalizedNumber) return null;
     if (!Number.isFinite(amountUsdc) || amountUsdc <= 0) return null;
@@ -282,8 +304,15 @@ export function SupplierPanel({
             )}
             {!duplicateInvoice && fingerprint && (
               <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-300">
-                <Check className="h-3.5 w-3.5" /> Bu kanonik fatura zincirde henüz yok — basılabilir.
+                <Check className="h-3.5 w-3.5" /> Simülasyonda bu parmak izi henüz kayıtlı değil.
               </p>
+            )}
+            {fingerprint && (
+              <button type="button" className="mt-2 text-xs text-violet-300 underline"
+                onClick={() => setCheckedHash(fingerprint)}>Parmak izini Testnet’te kontrol et</button>
+            )}
+            {fingerprint && checkedHash === fingerprint && (
+              <ChainFingerprint contracts={contracts} digest={fingerprint} />
             )}
           </div>
 

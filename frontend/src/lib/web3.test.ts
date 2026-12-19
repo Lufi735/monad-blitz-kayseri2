@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createClient, custom, keccak256, serializeTransaction, toHex, zeroAddress } from 'viem'
 import { monadTestnet } from 'viem/chains'
+import { computeCanonicalFingerprint } from '../components/panels/demoStore'
 import { fingerprint } from './fingerprint'
 import { parseDeployment } from './contracts'
 import { sendSync } from './sync'
@@ -67,4 +68,15 @@ test('panel hooks match exported function mutability', () => {
     assert.ok(fn, name)
     assert.equal(kind, ['pure','view'].includes(fn.stateMutability) ? 'Read' : 'Write', name)
   }
+})
+
+test('supplier panel uses the Solidity vector including normalization and USDC decimals', () => {
+  const input = {
+    supplier, buyer: toHex(2, {size:20}), invoiceNumber: '  inv-４２ ',
+    amountUsdc: 2000, dueDateUnix: 1900000000
+  }
+  assert.equal(computeCanonicalFingerprint(input),
+    '0x5359ea49409a133b30d9a9cc41a3bb4c30c89ba2d21fe6cb2ac83da5dd287ca8')
+  assert.equal(computeCanonicalFingerprint({...input, invoiceNumber:'A   B', amountUsdc:0.000001}),
+    fingerprint(supplier, input.buyer, 'A B', 1n, 1900000000n))
 })

@@ -31,4 +31,8 @@ test('Monad Testnet deployment wiring and canonical fingerprint', async () => {
   const args = [toHex(1, {size:20}), toHex(2, {size:20}), 'INV-42', 2000000000n, 1900000000n] as const
   assert.equal(await client.readContract({ ...InvoiceNFT, functionName: 'computeFingerprint', args }),
     fingerprint(...args))
+  const registered = await client.readContract({
+    ...InvoiceNFT, functionName: 'fingerprintUsed', args: [fingerprint(...args)]
+  })
+  assert.equal(typeof registered, 'boolean')
 })
