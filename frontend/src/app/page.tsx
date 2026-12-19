@@ -1,5 +1,6 @@
+import { loadDeployment } from '@/lib/deployment.server';
 import { TrustInvoiceWorkspace } from '@/components/panels/TrustInvoiceWorkspace';
 
 export default function Page() {
-  return <TrustInvoiceWorkspace />;
+  return <TrustInvoiceWorkspace contracts={loadDeployment()} />;
 }

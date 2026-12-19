@@ -1,8 +1,6 @@
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import deployment from '../../../deployments/monad-testnet.json'
 import { parseDeployment } from './contracts'
 
-export async function loadDeployment() {
-  const file = resolve(process.cwd(), '../deployments/monad-testnet.json')
-  return parseDeployment(JSON.parse(await readFile(file, 'utf8')))
+export function loadDeployment() {
+  return parseDeployment(deployment)
 }

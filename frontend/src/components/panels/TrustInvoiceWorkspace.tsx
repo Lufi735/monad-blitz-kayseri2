@@ -1,5 +1,7 @@
 'use client';
 
+import type { Deployment } from '@/lib/contracts';
+import { useGracePeriod, useTotalInvoices } from '@/hooks/panels';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -49,7 +51,9 @@ const DEMO_STEPS = [
   '6. Temerrüt',
 ] as const;
 
-function WalletPanel() {
+function WalletPanel({ contracts }: { contracts: Deployment }) {
+  const invoices = useTotalInvoices(contracts);
+  const grace = useGracePeriod(contracts);
   const { address, isConnected, chainId } = useAccount();
   const { connectors, connect, isPending } = useConnect();
   const { switchChain, isPending: isSwitching } = useSwitchChain();
@@ -61,10 +65,13 @@ function WalletPanel() {
         <Wallet className="h-4 w-4 text-[#836EF9]" /> Canlı Cüzdan (Wagmi)
       </p>
       <p className="mb-3 text-xs leading-relaxed text-zinc-400">
-        Monad Testnet (chainId 10143) bağlantısı. Kontratlar{' '}
-        <span className="font-mono text-zinc-300">deployments/monad-testnet.json</span> dosyası
-        yayınlandığında simülasyon canlı hook&apos;lara bağlanacak — o zamana kadar arayüz
-        dürüstçe Simülasyon modunda çalışır.
+        Monad Testnet · Salt okunur zincir verisi
+      </p>
+      <p className="mb-3 text-xs text-zinc-200" aria-live="polite">
+        {invoices.isError || grace.isError ? 'Testnet verisi alınamadı' :
+          invoices.data === undefined || grace.data === undefined ? 'Sözleşmeler okunuyor…' :
+          `Toplam fatura ${invoices.data} · Temerrüt ek süresi ${grace.data} sn`}
+        <button className="ml-3 underline" onClick={() => { void invoices.refetch(); void grace.refetch(); }}>Yenile</button>
       </p>
       {isConnected ? (
         <div className="space-y-2 text-xs text-zinc-300">
@@ -98,7 +105,7 @@ function WalletPanel() {
   );
 }
 
-export function TrustInvoiceWorkspace() {
+export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) {
   const [mounted, setMounted] = useState(false);
   const [demoState, setDemoState] = useState<TrustInvoiceState | null>(null);
   const [nowSec, setNowSec] = useState(0);
@@ -274,7 +281,7 @@ export function TrustInvoiceWorkspace() {
           </span>
 
           <span className="rounded-full border border-amber-400/50 bg-amber-400/10 px-3 py-1.5 text-[11px] font-semibold text-amber-200">
-            Simülasyon (Kontrat Bekleniyor)
+            Rol panelleri · Simülasyon
           </span>
 
           <nav className="ml-auto flex items-center gap-1.5" aria-label="Rol seçimi">
@@ -326,7 +333,7 @@ export function TrustInvoiceWorkspace() {
 
         {showWallet && (
           <div className="mt-3">
-            <WalletPanel />
+            <WalletPanel contracts={contracts} />
           </div>
         )}
 
@@ -436,9 +443,7 @@ export function TrustInvoiceWorkspace() {
           MVP&apos;de yönetici/oracle tarafından beslenen bir girdidir; otomatik Safe/ZK TWAB kanıtı
           V2 kapsamındadır. Testnet demosunda <span className="font-mono text-zinc-300">gracePeriod = 30s</span>;
           mainnet değeri <span className="font-mono text-zinc-300">7 days</span> olarak ayarlanacaktır.
-          Arayüz şu an kontrat dağıtımı bekleyen simülasyon modundadır — adresler{' '}
-          <span className="font-mono text-zinc-300">deployments/monad-testnet.json</span> üzerinden
-          bağlanacaktır.
+          Rol panelleri simülasyondur. Cüzdan bölümündeki fatura sayısı ve ek süre Monad Testnet üzerinden okunur.
         </footer>
       </div>
 
