@@ -1,4 +1,4 @@
-# TrustInvoice — 90 Saniyelik Demo Kayıt Rehberi
+# Verivo — 90 Saniyelik Demo Kayıt Rehberi
 
 > **Hatırlatma (`MONAD_BLITZ_RULES.md`):**
 > - **Teslimat kapanışı (Submission Freeze):** **16:30** (`blitz.devnads.com`)
@@ -22,7 +22,7 @@
 
 | Zaman | Ekran / Eylem | Kısa Anlatım (Seslendirme) |
 |---|---|---|
-| **0–15 sn** *(Kanca)* | **Tedarikçi Paneli:** Yeni fatura bas (`mintInvoice`). Hemen ardından **"Aynı Faturayı Tekrar Dene"**ye bas → kırmızı **`DuplicateInvoiceFingerprint`** reddi + `~ms` kesinlik toast'u görünsün. | *"TrustInvoice, Monad üzerinde çift fatura finansmanını kanonik `keccak256` parmak iziyle zincir üstünde engeller. Aynı faturayı ikinci kez basmayı denedik — Monad ~0.6 saniyede anında reddetti."* |
+| **0–15 sn** | Demo modunda aynı örnek kaydın ikinci denemesinde çıkan uyarıyı göster. | *"Verivo bu iki kaydın parmak izini karşılaştırıyor. İkisi de aynı olduğu için demo ikinci kaydı reddediyor."* |
 | **15–35 sn** *(Onay & Ters Açık Artırma)* | **Alıcı DAO Paneli:** Faturayı onayla (`Verified`). **Finansör Paneli:** Finansör 1 teklif verir → Finansör 2 daha düşük `bps` teklif verir → **Anlık USDC İadesi** görünür. | *"Alıcı DAO onaylar. Ters açık artırmada finansörler yarışır; daha düşük iskonto veren geldiğinde önceki teklif sahibinin USDC'si aynı işlemde anında iade edilir."* |
 | **35–55 sn** *(Atomik Fonlama & İtibar)* | **Tedarikçi Paneli:** `finalizeAuction` → USDC tedarikçiye, NFT finansöre geçer. **Alıcı DAO Paneli:** `settleInvoice` → ödeme doğrudan NFT sahibine gider ve **Tier / kredi limiti yükselir** (aynı tedarikçide `uniqueSuppliers` artmadığını vurgula). | *"Tek atomik işlemde fon ve NFT el değiştirir. Vade ödemesi doğrudan NFT sahibine gider, yeni tedarikçiyle kredi limiti otomatik yükselir; wash factoring engellenir."* |
 | **55–80 sn** *(Canlı Temerrüt & Kara Liste)* | Kısa vadeli (`gracePeriod = 30s`) faturada `reportDefault` tetiklenir → **KARA LİSTEDE — Limit: $0** banner'ı çıkar. | *"Vade ve testnet'te 30 saniye (mainnet'te 7 gün) grace period sonrası `reportDefault` çağrıldığında alıcı kara listeye alınır ve limiti sıfırlanır."* |

@@ -11,7 +11,7 @@ import { sendSync } from '../lib/sync'
 import { signOnce } from '../lib/signing'
 
 const chainId = monadTestnet.id
-export function useTrustRead<Result = unknown>(contracts: Deployment, name: ContractName, functionName: string,
+export function useVerivoRead<Result = unknown>(contracts: Deployment, name: ContractName, functionName: string,
   args: readonly unknown[] = [], live = false) {
   return useReadContract({
     ...contracts[name], chainId, functionName, args,
@@ -19,7 +19,7 @@ export function useTrustRead<Result = unknown>(contracts: Deployment, name: Cont
   })
 }
 
-export function useTrustWrite<Args extends readonly unknown[] = readonly unknown[]>(contracts: Deployment, name: ContractName, functionName: string) {
+export function useVerivoWrite<Args extends readonly unknown[] = readonly unknown[]>(contracts: Deployment, name: ContractName, functionName: string) {
   const client = config.getClient({ chainId })
   const { data: wallet } = useWalletClient()
   const cache = useQueryClient()

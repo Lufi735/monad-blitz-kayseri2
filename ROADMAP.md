@@ -1,4 +1,4 @@
-# TrustInvoice — Uygulama ve MVP Yol Haritası
+# Verivo — Uygulama ve MVP Yol Haritası
 
 ## Hackathon Kısıtları (Monad Blitz Kayseri)
 * **Teslimat Kapanışı (Submission Freeze):** **16:30** (`blitz.devnads.com`) — `Submission order = demo order`.

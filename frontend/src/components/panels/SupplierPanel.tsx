@@ -28,7 +28,7 @@ import {
   shortHash,
   type MintInvoiceInput,
 } from './demoStore';
-import type { InvoiceRecord, TrustInvoiceState } from './types';
+import type { InvoiceRecord, VerivoState } from './types';
 
 function toLocalInputValue(unixSec: number): string {
   const date = new Date(unixSec * 1000);
@@ -77,7 +77,7 @@ function ChainFingerprint({ contracts, digest }: { contracts: Deployment; digest
 
 export interface SupplierPanelProps {
   contracts: Deployment;
-  state: TrustInvoiceState;
+  state: VerivoState;
   nowSec: number;
   activeActorAddress: string;
   busy: boolean;

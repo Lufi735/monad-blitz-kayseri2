@@ -5,9 +5,9 @@ import './globals.css';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: 'TrustInvoice — Monad B2B Fatura Faktoring',
+  title: 'Verivo — Monad üzerinde fatura takibi',
   description:
-    'Kanonik keccak256 parmak iziyle çift fatura engelleme ve ~600 ms canlı ters açık artırma.',
+    'Verivo, bir B2B faturanın onaydan ödemeye kadar geçirdiği aşamaları ve mükerrer kayıt kontrolünü Monad Testnet üzerinde gösterir.',
 };
 
 export default function RootLayout({

@@ -35,7 +35,7 @@ import type {
   BuyerProfile,
   InvoiceRecord,
   InvoiceStatus,
-  TrustInvoiceState,
+  VerivoState,
   TxTelemetry,
 } from './types';
 
@@ -147,7 +147,7 @@ function toUsdcNumber(amount: bigint): number {
 }
 
 export interface UseLiveProtocolResult {
-  liveState: TrustInvoiceState;
+  liveState: VerivoState;
   connectedAddress?: Address;
   isConnected: boolean;
   isCorrectChain: boolean;
@@ -730,7 +730,7 @@ export function useLiveProtocol(contracts: Deployment, enabled: boolean): UseLiv
     },
   ];
 
-  const liveState: TrustInvoiceState = {
+  const liveState: VerivoState = {
     actors,
     buyer: buyerProfile,
     invoices,

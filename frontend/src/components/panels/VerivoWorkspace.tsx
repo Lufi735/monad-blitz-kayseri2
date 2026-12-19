@@ -28,7 +28,7 @@ import { SupplierPanel } from './SupplierPanel';
 import { BuyerDaoPanel } from './BuyerDaoPanel';
 import { FinancierPanel } from './FinancierPanel';
 import { useLiveProtocol } from './useLiveProtocol';
-import type { ActionResult, RoleTab, TrustInvoiceState } from './types';
+import type { ActionResult, RoleTab, VerivoState } from './types';
 
 const DEMO_STEPS = [
   'Aşama 1: Fatura Bas & Çift Kontrol',
@@ -111,10 +111,10 @@ function WalletPanel({ contracts }: { contracts: Deployment }) {
   );
 }
 
-export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) {
+export function VerivoWorkspace({ contracts }: { contracts: Deployment }) {
   const [mounted, setMounted] = useState(false);
   const [mode, setMode] = useState<'demo' | 'live'>('demo');
-  const [demoState, setDemoState] = useState<TrustInvoiceState | null>(null);
+  const [demoState, setDemoState] = useState<VerivoState | null>(null);
   const [nowSec, setNowSec] = useState(0);
   const [roleTab, setRoleTab] = useState<RoleTab>('supplier');
   const [activeActorId, setActiveActorId] = useState('supplier-1');
@@ -323,7 +323,7 @@ export function TrustInvoiceWorkspace({ contracts }: { contracts: Deployment }) 
   if (!mounted || !demoState || !activeActor || !activeState) {
     return (
       <main className="aurora-bg flex min-h-screen items-center justify-center bg-[#04060d] text-sm font-semibold text-slate-300">
-        TrustInvoice yükleniyor…
+        Verivo yükleniyor…
       </main>
     );
   }

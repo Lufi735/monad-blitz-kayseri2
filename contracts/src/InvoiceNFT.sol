@@ -70,7 +70,7 @@ contract InvoiceNFT is ERC721, Ownable2Step {
         _;
     }
 
-    constructor(address initialOwner) ERC721("TrustInvoice", "TINV") Ownable(initialOwner) {
+    constructor(address initialOwner) ERC721("Verivo", "VRVO") Ownable(initialOwner) {
         if (initialOwner == address(0)) revert ZeroAddress();
     }
 

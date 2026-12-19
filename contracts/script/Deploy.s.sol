@@ -7,13 +7,13 @@ import {ReputationRegistry} from "../src/ReputationRegistry.sol";
 import {InvoiceNFT} from "../src/InvoiceNFT.sol";
 import {FactoringMarket} from "../src/FactoringMarket.sol";
 
-/// @title DeployTrustInvoice
-/// @notice Deploys TrustInvoice contracts to Monad Testnet in exact order:
+/// @title DeployVerivo
+/// @notice Deploys Verivo contracts to Monad Testnet in exact order:
 ///         MockUSDC -> ReputationRegistry -> InvoiceNFT -> FactoringMarket -> setMarket bindings.
 ///         Seeds initial DAO buyer snapshot TWAB (250,000 USDC) and demo MockUSDC balances.
 /// @dev Run dry-run: forge script script/Deploy.s.sol
 ///      Broadcast:   forge script script/Deploy.s.sol --rpc-url monad_testnet --broadcast
-contract DeployTrustInvoice is Script {
+contract DeployVerivo is Script {
     uint256 public constant MONAD_TESTNET_CHAIN_ID = 10143;
     uint128 public constant DEMO_DAO_TWAB_USDC = 250_000 * 1e6;
     uint256 public constant DEMO_USDC_MINT = 250_000 * 1e6;
@@ -69,7 +69,7 @@ contract DeployTrustInvoice is Script {
 
         vm.stopBroadcast();
 
-        console2.log("=== TrustInvoice Deployed ===");
+        console2.log("=== Verivo Deployed ===");
         console2.log("Chain ID:           ", block.chainid);
         console2.log("Deployer:           ", deployer);
         console2.log("Grace Period (sec): ", gracePeriod);

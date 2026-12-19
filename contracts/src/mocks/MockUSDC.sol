@@ -6,7 +6,7 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 
 /// @title MockUSDC
-/// @notice 6-decimal test USDC token for TrustInvoice on Monad Testnet.
+/// @notice 6-decimal test USDC token for Verivo on Monad Testnet.
 contract MockUSDC is ERC20, Ownable2Step {
     uint256 public constant MAX_FAUCET_AMOUNT = 100_000 * 1e6;
 

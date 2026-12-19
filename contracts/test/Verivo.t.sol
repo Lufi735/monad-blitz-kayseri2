@@ -7,7 +7,7 @@ import {ReputationRegistry} from "../src/ReputationRegistry.sol";
 import {InvoiceNFT} from "../src/InvoiceNFT.sol";
 import {FactoringMarket} from "../src/FactoringMarket.sol";
 
-contract TrustInvoiceTest is Test {
+contract VerivoTest is Test {
     MockUSDC internal usdc;
     ReputationRegistry internal registry;
     InvoiceNFT internal invoiceNFT;

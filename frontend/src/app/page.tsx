@@ -1,6 +1,6 @@
 import { loadDeployment } from '@/lib/deployment.server';
-import { TrustInvoiceWorkspace } from '@/components/panels/TrustInvoiceWorkspace';
+import { VerivoWorkspace } from '@/components/panels/VerivoWorkspace';
 
 export default function Page() {
-  return <TrustInvoiceWorkspace contracts={loadDeployment()} />;
+  return <VerivoWorkspace contracts={loadDeployment()} />;
 }

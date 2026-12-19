@@ -19,7 +19,7 @@ import {
   getCreditTierInfo,
   MIN_DISCOUNT_BPS,
 } from './demoStore';
-import type { AuctionRecord, BidEntry, InvoiceRecord, TrustInvoiceState } from './types';
+import type { AuctionRecord, BidEntry, InvoiceRecord, VerivoState } from './types';
 
 function impliedAprPercent(
   auction: AuctionRecord,
@@ -41,7 +41,7 @@ function AuctionCard({
   busy,
   onPlaceBid,
 }: {
-  state: TrustInvoiceState;
+  state: VerivoState;
   auction: AuctionRecord;
   nowSec: number;
   financierAddress: string;
@@ -265,7 +265,7 @@ function AuctionCard({
 }
 
 export interface FinancierPanelProps {
-  state: TrustInvoiceState;
+  state: VerivoState;
   nowSec: number;
   activeActorAddress: string;
   busy: boolean;

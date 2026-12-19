@@ -16,7 +16,7 @@ import type {
   BuyerProfile,
   CreditTierInfo,
   InvoiceRecord,
-  TrustInvoiceState,
+  VerivoState,
   TxTelemetry,
 } from './types';
 
@@ -129,11 +129,11 @@ export function formatDateTime(unixSec: number): string {
   return dateTimeFormatter.format(new Date(unixSec * 1000));
 }
 
-export function findActor(state: TrustInvoiceState, address: string): ActorWallet | undefined {
+export function findActor(state: VerivoState, address: string): ActorWallet | undefined {
   return state.actors.find((a) => a.address.toLowerCase() === address.toLowerCase());
 }
 
-export function actorLabel(state: TrustInvoiceState, address: string): string {
+export function actorLabel(state: VerivoState, address: string): string {
   return findActor(state, address)?.label ?? shortHash(address);
 }
 
@@ -157,7 +157,7 @@ function mockTxHash(seed: string): string {
 }
 
 function makeTelemetry(
-  state: TrustInvoiceState,
+  state: VerivoState,
   action: string,
   status: TxTelemetry['status'],
   finalityMs: number,
@@ -180,16 +180,16 @@ function makeTelemetry(
   return tx;
 }
 
-function cloneState(state: TrustInvoiceState): TrustInvoiceState {
+function cloneState(state: VerivoState): VerivoState {
   return structuredClone(state);
 }
 
-function syncBuyerCounts(state: TrustInvoiceState): void {
+function syncBuyerCounts(state: VerivoState): void {
   state.buyer.uniqueSuppliers = state.buyer.uniqueSupplierAddresses.length;
 }
 
 function creditRejection(
-  state: TrustInvoiceState,
+  state: VerivoState,
   amountUsdc: number,
 ): { code: string; summary: string } | null {
   const tier = getCreditTierInfo(state.buyer);
@@ -208,11 +208,11 @@ function creditRejection(
   return null;
 }
 
-function findInvoice(state: TrustInvoiceState, invoiceId: string): InvoiceRecord | undefined {
+function findInvoice(state: VerivoState, invoiceId: string): InvoiceRecord | undefined {
   return state.invoices.find((i) => i.id === invoiceId);
 }
 
-function findAuction(state: TrustInvoiceState, auctionId: string): AuctionRecord | undefined {
+function findAuction(state: VerivoState, auctionId: string): AuctionRecord | undefined {
   return state.auctions.find((a) => a.id === auctionId);
 }
 
@@ -223,7 +223,7 @@ function bestBid(auction: AuctionRecord): BidEntry | undefined {
   );
 }
 
-function addActorBalance(state: TrustInvoiceState, address: string, deltaUsdc: number): void {
+function addActorBalance(state: VerivoState, address: string, deltaUsdc: number): void {
   const actor = findActor(state, address);
   if (actor) {
     actor.usdcBalance = Math.round((actor.usdcBalance + deltaUsdc) * 100) / 100;
@@ -234,7 +234,7 @@ function addActorBalance(state: TrustInvoiceState, address: string, deltaUsdc: n
 // Seed state (Faz 2 demo data)
 // ---------------------------------------------------------------------------
 
-export function createInitialState(nowSec: number = Math.floor(Date.now() / 1000)): TrustInvoiceState {
+export function createInitialState(nowSec: number = Math.floor(Date.now() / 1000)): VerivoState {
   const DAY = 86400;
 
   const invoice1Due = nowSec + 60;
@@ -285,7 +285,7 @@ export function createInitialState(nowSec: number = Math.floor(Date.now() / 1000
     txHash: mockTxHash('seed-bid-3'),
   };
 
-  const state: TrustInvoiceState = {
+  const state: VerivoState = {
     actors: [
       { id: 'supplier-1', role: 'supplier', label: 'Tedarikçi 1 · Erciyes Lojistik', address: SUPPLIER1, usdcBalance: 10250 },
       { id: 'supplier-2', role: 'supplier', label: 'Tedarikçi 2 · Kapadokya Yazılım', address: SUPPLIER2, usdcBalance: 3200 },
@@ -399,7 +399,7 @@ export interface MintInvoiceInput {
 }
 
 export async function mintInvoice(
-  prevState: TrustInvoiceState,
+  prevState: VerivoState,
   input: MintInvoiceInput,
 ): Promise<ActionResult> {
   const finalityMs = await simulateFinality();
@@ -460,7 +460,7 @@ export async function mintInvoice(
 }
 
 export async function verifyInvoice(
-  prevState: TrustInvoiceState,
+  prevState: VerivoState,
   invoiceId: string,
 ): Promise<ActionResult> {
   const finalityMs = await simulateFinality();
@@ -489,7 +489,7 @@ export async function verifyInvoice(
 }
 
 export async function startAuction(
-  prevState: TrustInvoiceState,
+  prevState: VerivoState,
   invoiceId: string,
 ): Promise<ActionResult> {
   const finalityMs = await simulateFinality();
@@ -541,7 +541,7 @@ export interface PlaceBidInput {
 }
 
 export async function placeBid(
-  prevState: TrustInvoiceState,
+  prevState: VerivoState,
   input: PlaceBidInput,
 ): Promise<ActionResult> {
   const finalityMs = await simulateFinality();
@@ -626,7 +626,7 @@ export async function placeBid(
 }
 
 export async function finalizeAuction(
-  prevState: TrustInvoiceState,
+  prevState: VerivoState,
   invoiceId: string,
 ): Promise<ActionResult> {
   const finalityMs = await simulateFinality();
@@ -678,7 +678,7 @@ export async function finalizeAuction(
 }
 
 export async function settleInvoice(
-  prevState: TrustInvoiceState,
+  prevState: VerivoState,
   invoiceId: string,
 ): Promise<ActionResult> {
   const finalityMs = await simulateFinality();
@@ -734,7 +734,7 @@ export async function settleInvoice(
 }
 
 export async function reportDefault(
-  prevState: TrustInvoiceState,
+  prevState: VerivoState,
   invoiceId: string,
 ): Promise<ActionResult> {
   const finalityMs = await simulateFinality();
@@ -777,7 +777,7 @@ export async function reportDefault(
 
 /** Demo-only helper: push a financed invoice past dueDate + gracePeriod. */
 export function fastForwardDefault(
-  prevState: TrustInvoiceState,
+  prevState: VerivoState,
   invoiceId: string,
 ): ActionResult {
   const state = cloneState(prevState);

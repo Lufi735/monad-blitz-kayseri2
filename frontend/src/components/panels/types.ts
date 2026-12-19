@@ -91,7 +91,7 @@ export interface CreditTierInfo {
   label: string;
 }
 
-export interface TrustInvoiceState {
+export interface VerivoState {
   actors: ActorWallet[];
   buyer: BuyerProfile;
   invoices: InvoiceRecord[];
@@ -107,5 +107,5 @@ export interface ActionResult {
   ok: boolean;
   error?: string;
   tx: TxTelemetry;
-  state: TrustInvoiceState;
+  state: VerivoState;
 }

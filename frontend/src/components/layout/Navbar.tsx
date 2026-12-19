@@ -68,7 +68,7 @@ export function Navbar({
             </svg>
           </div>
           <span className="heading-display text-lg font-extrabold tracking-tight text-white">
-            TrustInvoice
+            Verivo
           </span>
 
           <span

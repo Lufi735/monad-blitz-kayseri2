@@ -62,7 +62,7 @@ test('wrong chain, revert and mismatched receipt fail', async () => {
 test('panel hooks match exported function mutability', () => {
   const { abis } = JSON.parse(readFileSync('../deployments/monad-testnet.json', 'utf8'))
   const source = readFileSync('src/hooks/panels.ts', 'utf8')
-  const calls = [...source.matchAll(/return useTrust(Read|Write).*?\(contracts, '(\w+)', '(\w+)'/g)]
+  const calls = [...source.matchAll(/return useVerivo(Read|Write).*?\(contracts, '(\w+)', '(\w+)'/g)]
   assert.equal(calls.length, source.match(/export function use/g)?.length)
   for (const [,kind,contract,name] of calls) {
     const fn = abis[contract].find((entry: {name:string; type:string}) =>

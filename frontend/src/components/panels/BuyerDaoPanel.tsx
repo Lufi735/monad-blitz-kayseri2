@@ -9,10 +9,10 @@ import {
   formatUsdc,
   getCreditTierInfo,
 } from './demoStore';
-import type { InvoiceRecord, TrustInvoiceState } from './types';
+import type { InvoiceRecord, VerivoState } from './types';
 
 export interface BuyerDaoPanelProps {
-  state: TrustInvoiceState;
+  state: VerivoState;
   nowSec: number;
   busy: boolean;
   onVerify: (invoiceId: string) => Promise<void>;

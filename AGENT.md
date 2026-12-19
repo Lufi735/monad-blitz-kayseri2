@@ -1,6 +1,6 @@
-# AGENT.md — TrustInvoice Geliştirme Kuralları
+# AGENT.md — Verivo Geliştirme Kuralları
 
-Bu dosya, **TrustInvoice** reposunda çalışan yapay zeka kodlama ajanları için bağlayıcı mimari, güvenlik ve kodlama standartlarını tanımlar.
+Bu dosya, **Verivo** reposunda çalışan yapay zeka kodlama ajanları için bağlayıcı mimari, güvenlik ve kodlama standartlarını tanımlar.
 
 > **Zorunlu Referans:** Bu repoda çalışan tüm ekip üyelerinin (Emir, Orkun, Kerem, İso) yapay zeka ajanları, herhangi bir kod veya tasarım üretmeden önce [MONAD_BLITZ_RULES.md](./MONAD_BLITZ_RULES.md) dosyasını okumalı ve tüm eleme kapılarına (Gate 1–3), 16:30 teslim dondurmasına, ≤90 sn demo sınırına ve teknik Monad kurallarına **mutlaka** sadık kalmalıdır.
 
@@ -20,7 +20,7 @@ Bu dosya, **TrustInvoice** reposunda çalışan yapay zeka kodlama ajanları iç
 │   │   ├── FactoringMarket.sol
 │   │   └── mocks/MockUSDC.sol
 │   ├── script/Deploy.s.sol
-│   └── test/TrustInvoice.t.sol
+│   └── test/Verivo.t.sol
 ├── deployments/
 │   └── monad-testnet.json
 └── frontend/
